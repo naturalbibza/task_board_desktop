@@ -7,7 +7,7 @@
 - **Веб-репозиторий:** https://github.com/naturalbibza/task_board
 - **Формат поставки:** portable exe (без установки и прав администратора)
 - **Язык интерфейса:** русский
-- **Статус:** фаза 0 (спеки) и фаза 1 (spike авторизации/Socket.IO и DnD) пройдены
+- **Статус:** фазы 0 (спеки), 1 (spike) и 2 (каркас решения) пройдены
 - **Spike:** [`spike/README.md`](spike/README.md)
 
 ## Документация
@@ -56,6 +56,10 @@ powershell -File scripts/publish.ps1
 Результат — self-contained single-file `TaskBoard.exe`, который можно запускать
 без установки .NET и без прав администратора. Пользовательские данные (сессия,
 настройки, логи) хранятся в `%LocalAppData%\TaskBoard`.
+
+Текущий каркас уже пишет лог в `%LocalAppData%\TaskBoard\logs\desktop-YYYYMMDD.log`.
+Сервер задаётся в `appsettings.json` (`App:ServerUrl`) или переменной
+`TASKBOARD_SERVER_URL`.
 
 ## Тестирование
 

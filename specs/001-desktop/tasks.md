@@ -29,12 +29,17 @@
 
 ## Фаза 2. Каркас решения и CI
 
-- [ ] 2.1 Solution: `TaskBoard.Core`, `TaskBoard.Desktop`, тестовые проекты
-- [ ] 2.2 `Directory.Build.props`: .NET 10, nullable, warnings as errors, версия
-- [ ] 2.3 DI, конфиг, логирование, глобальные обработчики ошибок
-- [ ] 2.4 Пустое главное окно, навигационный сервис, тема по умолчанию
-- [ ] 2.5 `.github/workflows/ci.yml`: restore/build/test
-- **Чекпоинт:** `dotnet build` и `dotnet test` зелёные, CI собирает.
+- [x] 2.1 Solution: `TaskBoard.Core`, `TaskBoard.Desktop`, тестовые проекты
+- [x] 2.2 `Directory.Build.props`: .NET 10, nullable, warnings as errors, версия
+- [x] 2.3 DI, конфиг, логирование, глобальные обработчики ошибок
+- [x] 2.4 Пустое главное окно, навигационный сервис, тема по умолчанию
+- [x] 2.5 `.github/workflows/ci.yml`: restore/build/test
+- **Чекпоинт 2026-12-13:** решение `TaskBoard.Desktop.sln` (Core, Desktop, Core.Tests,
+  Desktop.Tests), строгая сборка без предупреждений; DI через Microsoft.Extensions.Hosting,
+  `appsettings.json` (`App:ServerUrl`, env `TASKBOARD_SERVER_URL`), файловый логгер в
+  `%LocalAppData%\TaskBoard\logs`, глобальные обработчики ошибок, навигация и стартовый
+  экран с версией/сервером. `dotnet build -warnaserror` — 0 ошибок, `dotnet test` — 5/5,
+  приложение запускается. CI: `windows-latest`, restore/build/test.
 
 ## Фаза 3. Core: API, модели, сессия, права
 
