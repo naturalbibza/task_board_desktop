@@ -57,12 +57,16 @@
 
 ## Фаза 4. Realtime и состояние
 
-- [ ] 4.1 `IBoardRealtime` + реализация на SocketIOClient (или fallback)
-- [ ] 4.2 Типизированные события, join/leave, статус соединения
-- [ ] 4.3 `BoardSnapshotReducer`: snapshot + delta, merge by id, сортировка
-- [ ] 4.4 Presence, editing, `ws:error`
-- [ ] 4.5 Unit-тесты reducer и realtime-обёртки (fake transport)
-- **Чекпоинт:** состояние доски обновляется по событиям в тестах.
+- [x] 4.1 `IBoardRealtime` + реализация на SocketIOClient (или fallback)
+- [x] 4.2 Типизированные события, join/leave, статус соединения
+- [x] 4.3 `BoardSnapshotReducer`: snapshot + delta, merge by id, сортировка
+- [x] 4.4 Presence, editing, `ws:error`
+- [x] 4.5 Unit-тесты reducer и realtime-обёртки (fake transport)
+- **Чекпоинт 2026-12-13:** `IBoardRealtime` и `SocketIoBoardRealtime` (cookie в handshake,
+  авто-reconnect, повторный join, typed intents), `RealtimeEventMapper` для всех событий,
+  `BoardStateReducer` (снапшот + дельты, сортировка, роли при `member:updated`, presence
+  и editing), тесты маппера и reducer. Unit-тесты — **34/34**; интеграционный smoke на
+  проде (`spike/TaskBoard.RealtimeSpike`) — **8/8**. Сборка без предупреждений.
 
 ## Фаза 5. Вход и оболочка
 

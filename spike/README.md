@@ -90,6 +90,33 @@ dotnet run --project spike/TaskBoard.DragSpike -c Release
 штатными средствами WPF. В основном приложении логику вынесем в контроллер/сервис,
 привяжем к позициям сервера и событиям.
 
+## 3. Realtime-обёртка Core (фаза 4)
+
+Проект: [`TaskBoard.RealtimeSpike`](./TaskBoard.RealtimeSpike). Проверяет не только
+Socket.IO, но и `TaskBoardApiClient` + `SocketIoBoardRealtime` + `BoardStateReducer`.
+
+```powershell
+dotnet run --project spike/TaskBoard.RealtimeSpike -c Release
+```
+
+Результат на 2026-12-13:
+
+```
+OK   регистрация
+OK   cookie сессии
+OK   доска и колонка созданы
+OK   Socket.IO подключён
+OK   board:state получен и применён — колонок: 3
+OK   card:create → card:created — Realtime card
+OK   ошибок сокета нет
+OK   отключение
+[cleanup] доска удалена
+
+Итого: 8/8
+```
+
+Вывод: обёртка `IBoardRealtime` работает на проде, reducer применяет снапшот и дельту.
+
 ## Ограничения spike
 
 - Нет автотестов UI (проверка глазами).
