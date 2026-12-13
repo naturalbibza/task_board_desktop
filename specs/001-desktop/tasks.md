@@ -168,11 +168,21 @@
 
 ## Фаза 11. Portable-сборка, подпись, CI
 
-- [ ] 11.1 `publish.ps1`: self-contained single-file + zip
-- [ ] 11.2 `sign.ps1`: self-signed сертификат + подпись
-- [ ] 11.3 CI: artifact portable, тег-релиз (по желанию)
-- [ ] 11.4 README: запуск, настройка сервера, подпись, ограничения
-- **Чекпоинт:** exe запускается на чистой машине без admin.
+- [x] 11.1 `publish.ps1`: self-contained single-file + zip
+- [x] 11.2 `sign.ps1`: self-signed сертификат + подпись
+- [x] 11.3 CI: artifact portable, тег-релиз (по желанию)
+- [x] 11.4 README: запуск, настройка сервера, подпись, ограничения
+- **Чекпоинт 2026-12-14:** `scripts/publish.ps1` собирает self-contained single-file
+  `TaskBoard.exe` (≈62,7 МБ) и zip `TaskBoard-desktop-win-x64-0.1.0.zip` (≈57,3 МБ),
+  печатает SHA256; параметры `-Runtime`, `-Version`, `-Sign`, `-NoZip`. `scripts/sign.ps1`
+  находит или создаёт в `CurrentUser\My` сертификат `CN=Task Board Desktop` (RSA 3072,
+  5 лет), экспортирует публичный `.cer`, подписывает exe SHA-256 с меткой времени
+  DigiCert (через `signtool`, иначе `Set-AuthenticodeSignature`), поддерживает `-PfxPath`
+  и `-NoTimestamp`; приватный ключ и pfx не коммитятся. CI: build/test, publish +
+  artifact `task-board-desktop-win-x64`, релиз по тегу `v*`. README переписан: portable,
+  настройка сервера, доверие сертификату, ограничения. Проверено: portable exe запускается
+  из чистой папки без .NET и без admin (экран входа), повторная подпись переиспользует
+  сертификат, метка времени ставится. Тесты — **57/57**, сборка без предупреждений.
 
 ## Фаза 12. Приёмка и релиз 1.0
 

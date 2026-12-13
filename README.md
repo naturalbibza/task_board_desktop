@@ -7,7 +7,8 @@
 - **Веб-репозиторий:** https://github.com/naturalbibza/task_board
 - **Формат поставки:** portable exe (без установки и прав администратора)
 - **Язык интерфейса:** русский
-- **Статус:** фазы 0–10 пройдены (спеки, spike, каркас, Core, realtime, вход, доски, доска, участники/шаблоны, профиль, UX-полировка)
+- **Статус:** фазы 0–11 пройдены (спеки, spike, каркас, Core, realtime, вход, доски,
+  доска, участники/шаблоны, профиль, UX-полировка, portable-сборка)
 - **Spike:** [`spike/README.md`](spike/README.md)
 
 ## Документация
@@ -25,20 +26,21 @@ C# / .NET 10 LTS · WPF · CommunityToolkit.Mvvm · Microsoft.Extensions.* ·
 HttpClient + CookieContainer · SocketIOClient · System.Text.Json · xUnit ·
 GitHub Actions (Windows)
 
-## Структура (план)
+## Структура
 
 ```
 src/TaskBoard.Core/       API-клиент, модели, realtime, состояние, права
-src/TaskBoard.Desktop/    WPF: экраны, ViewModels, темы, контролы
+src/TaskBoard.Desktop/    WPF: экраны, ViewModels, темы, контролы, иконка
 tests/                    unit-тесты Core и ViewModels
 docs/                     контракт сервера
 specs/                    SDD: требования, план, задачи
-scripts/                  publish.ps1, sign.ps1
+scripts/publish.ps1       portable-сборка (single-file exe + zip)
+scripts/sign.ps1          самоподписанный сертификат и подпись exe
 ```
 
 ## Сборка и запуск
 
-Требуется Windows 10 1809+ и .NET SDK 10.
+Требуется Windows 10 1809+ и .NET SDK 10 (для разработки).
 
 ```powershell
 dotnet restore
@@ -47,22 +49,92 @@ dotnet test
 dotnet run --project src/TaskBoard.Desktop
 ```
 
-Portable-сборка (после появления кода):
+## Portable-сборка
 
 ```powershell
-powershell -File scripts/publish.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1
 ```
 
-Результат — self-contained single-file `TaskBoard.exe`, который можно запускать
-без установки .NET и без прав администратора. Пользовательские данные (сессия,
-настройки, логи) хранятся в `%LocalAppData%\TaskBoard`.
+Скрипт публикует self-contained single-file приложение под `win-x64` и создаёт:
 
-Текущий каркас уже пишет лог в `%LocalAppData%\TaskBoard\logs\desktop-YYYYMMDD.log`.
-Сервер задаётся в `appsettings.json` (`App:ServerUrl`) или переменной
-`TASKBOARD_SERVER_URL`.
+- `artifacts/portable/TaskBoard.exe` — готовый exe (≈60–65 МБ, .NET внутри);
+- `artifacts/TaskBoard-desktop-win-x64-<версия>.zip` — архив для передачи;
+- SHA256 exe выводится в консоль.
+
+`appsettings.json` рядом с exe не обязателен, но если он есть — используется для
+настройки сервера. Параметры скрипта: `-Runtime win-arm64`, `-Version 1.2.3`,
+`-Sign`, `-NoZip`.
+
+Пользовательские данные (сессия, настройки, логи) всегда пишутся в
+`%LocalAppData%\TaskBoard`; рядом с exe ничего не создаётся. Поэтому exe можно
+запускать из любой папки, с флешки или из read-only каталога.
+
+## Настройка сервера
+
+По умолчанию используется `https://bibza.ru`. Переопределение — по приоритету:
+
+1. переменная окружения `TASKBOARD_SERVER_URL`;
+2. `App:ServerUrl` в `appsettings.json` рядом с exe;
+3. значение по умолчанию.
+
+Тема, размер и позиция окна хранятся в `%LocalAppData%\TaskBoard\settings.json`,
+cookie-сессия — в `session.dat` (шифруется DPAPI под текущего пользователя Windows).
+
+## Подпись
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\sign.ps1
+```
+
+Скрипт ищет code-signing сертификат `CN=Task Board Desktop` в
+`Cert:\CurrentUser\My`, при отсутствии создаёт самоподписанный (RSA 3072, 5 лет)
+и подписывает `artifacts/portable/TaskBoard.exe` (SHA-256, метка времени DigiCert).
+Публичный сертификат сохраняется в `artifacts/certs/task-board-desktop.cer`.
+
+- Приватный ключ остаётся в хранилище пользователя; `*.pfx`, `*.snk`, `*.cer`
+  и `artifacts/` исключены из git.
+- Для переноса ключа на другую машину: `sign.ps1 -PfxPath D:\secrets\taskboard.pfx`
+  (пароль запрашивается интерактивно). Файл pfx нельзя коммитить.
+- Самоподписанный сертификат не является доверенным на других ПК — SmartScreen
+  может показать предупреждение. Это ожидаемо.
+
+Доверие на своём ПК (необязательно, Windows покажет подтверждение):
+
+```powershell
+certutil -addstore -user TrustedPublisher artifacts\certs\task-board-desktop.cer
+certutil -addstore -user Root artifacts\certs\task-board-desktop.cer
+```
+
+`signtool.exe` используется, если найден Windows SDK; иначе подпись ставится через
+`Set-AuthenticodeSignature`. Для офлайн-среды есть флаг `-NoTimestamp`.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`, `windows-latest`):
+
+- push/PR: restore → build (`-warnaserror`) → test;
+- portable publish → artifact `task-board-desktop-win-x64` (zip, 14 дней);
+- push тега `v*` → дополнительный job создаёт GitHub Release с zip.
+
+Артефакт CI не подписывается: для подписи нужен приватный ключ, которого нет в
+репозитории. Подписывайте релиз локально через `scripts/sign.ps1` (или добавьте
+pfx в secrets отдельным решением).
+
+## Ограничения
+
+- Только Windows 10 1809+ / Windows 11, x64 (arm64 собирается скриптом, но не тестировался).
+- Нет установщика, автообновления, трея и уведомлений — новая версия ставится
+  заменой exe.
+- Одно окно; модальные диалоги и тосты — внутри окна.
+- Нет офлайн-режима и буферизации изменений: нужен доступ к серверу.
+- Самоподписанная подпись не заменяет публичный code-signing сертификат.
 
 ## Тестирование
 
+```powershell
+dotnet test
+```
+
 Приёмка проводится на проде (`https://bibza.ru`) с тестовыми аккаунтами.
-Автотесты ядра запускаются через `dotnet test`; CI собирает и тестирует проект
-на `windows-latest`.
+Автотесты ядра и ViewModel'ей запускаются через `dotnet test`; CI собирает,
+тестирует и публикует portable-артефакт на `windows-latest`.
