@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using TaskBoard.Desktop.Navigation;
+using TaskBoard.Desktop.Services;
 
 namespace TaskBoard.Desktop.ViewModels;
 
@@ -11,12 +12,34 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private object? currentViewModel;
 
-    public ShellViewModel(INavigationService navigation, WelcomeViewModel welcome)
+    public ShellViewModel(
+        INavigationService navigation,
+        WelcomeViewModel welcome,
+        AboutViewModel about,
+        ToastService toasts)
     {
         _navigation = navigation;
         _navigation.CurrentChanged += OnCurrentChanged;
         _navigation.Navigate(welcome);
         CurrentViewModel = _navigation.CurrentViewModel;
+        About = about;
+        Toasts = toasts;
+    }
+
+    public AboutViewModel About { get; }
+
+    public ToastService Toasts { get; }
+
+    /// <summary>Esc: сначала «О программе», затем оверлеи текущего экрана.</summary>
+    public bool HandleEscape()
+    {
+        if (About.IsOpen)
+        {
+            About.IsOpen = false;
+            return true;
+        }
+
+        return CurrentViewModel is BoardViewModel board && board.TryCloseOverlay();
     }
 
     private void OnCurrentChanged(object? sender, EventArgs e)

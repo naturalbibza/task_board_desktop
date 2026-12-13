@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Тёмная тема. Те же ключи, что и в Tokens.Light.xaml. -->
+    <SolidColorBrush x:Key="AppBackground" Color="#0F1115" />
+    <SolidColorBrush x:Key="Surface" Color="#171A21" />
+    <SolidColorBrush x:Key="SurfaceMuted" Color="#1F242D" />
+    <SolidColorBrush x:Key="Foreground" Color="#E5E7EB" />
+    <SolidColorBrush x:Key="MutedForeground" Color="#9CA3AF" />
+    <SolidColorBrush x:Key="Border" Color="#2A303C" />
+    <SolidColorBrush x:Key="Primary" Color="#3B82F6" />
+    <SolidColorBrush x:Key="PrimaryForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Danger" Color="#F87171" />
+    <SolidColorBrush x:Key="Success" Color="#34D399" />
+    <SolidColorBrush x:Key="Focus" Color="#60A5FA" />
+    <SolidColorBrush x:Key="Favorite" Color="#FBBF24" />
+    <SolidColorBrush x:Key="ScrollThumb" Color="#3F4756" />
+
+    <SolidColorBrush x:Key="DangerSurface" Color="#2A1618" />
+    <SolidColorBrush x:Key="DangerBorder" Color="#7F1D1D" />
+    <SolidColorBrush x:Key="WarningSurface" Color="#2A2416" />
+    <SolidColorBrush x:Key="WarningBorder" Color="#5C4A1E" />
+    <SolidColorBrush x:Key="WarningForeground" Color="#FCD34D" />
+    <SolidColorBrush x:Key="SuccessSurface" Color="#10241C" />
+    <SolidColorBrush x:Key="SuccessBorder" Color="#1E5C46" />
+    <SolidColorBrush x:Key="Overlay" Color="#B3000000" />
+</ResourceDictionary>

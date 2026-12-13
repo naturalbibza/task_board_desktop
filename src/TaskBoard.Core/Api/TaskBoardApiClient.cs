@@ -30,6 +30,12 @@ public sealed class TaskBoardApiClient
 
     public Uri BaseUri { get; }
 
+    /// <summary>
+    /// Срабатывает при 401 от защищённого эндпоинта (не от login/register):
+    /// сессия истекла, UI должен вернуться на экран входа.
+    /// </summary>
+    public event EventHandler? Unauthorized;
+
     // --- Сессионная cookie ---
 
     public Cookie? GetSessionCookie()
@@ -262,7 +268,14 @@ public sealed class TaskBoardApiClient
         {
             if (!response.IsSuccessStatusCode)
             {
-                throw await CreateExceptionAsync(response, cancellationToken);
+                var exception = await CreateExceptionAsync(response, cancellationToken);
+                if (response.StatusCode == HttpStatusCode.Unauthorized &&
+                    !IsCredentialEndpoint(request.RequestUri))
+                {
+                    Unauthorized?.Invoke(this, EventArgs.Empty);
+                }
+
+                throw exception;
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -304,6 +317,14 @@ public sealed class TaskBoardApiClient
     }
 
     private static string Escape(string value) => Uri.EscapeDataString(value);
+
+    /// <summary>Неверный пароль при входе/регистрации — это не истёкшая сессия.</summary>
+    private static bool IsCredentialEndpoint(Uri? uri)
+    {
+        var path = uri?.AbsolutePath.TrimEnd('/') ?? string.Empty;
+        return path.EndsWith("/api/auth/login", StringComparison.OrdinalIgnoreCase) ||
+               path.EndsWith("/api/auth/register", StringComparison.OrdinalIgnoreCase);
+    }
 
     private sealed class ApiErrorBody
     {

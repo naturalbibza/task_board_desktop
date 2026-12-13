@@ -15,18 +15,21 @@ public sealed partial class LoginViewModel : ObservableObject
     private readonly CurrentUserState _currentUser;
     private readonly INavigationService _navigation;
     private readonly ViewModelFactory _factory;
+    private readonly IAboutService _about;
 
     public LoginViewModel(
         SessionService session,
         CurrentUserState currentUser,
         INavigationService navigation,
         ViewModelFactory factory,
+        IAboutService about,
         AppSettings settings)
     {
         _session = session;
         _currentUser = currentUser;
         _navigation = navigation;
         _factory = factory;
+        _about = about;
         ServerUrl = settings.ServerUrl;
     }
 
@@ -82,4 +85,7 @@ public sealed partial class LoginViewModel : ObservableObject
 
     [RelayCommand]
     private void GoToRegister() => _navigation.Navigate(_factory.CreateRegister());
+
+    [RelayCommand]
+    private void OpenAbout() => _about.Open();
 }

@@ -14,6 +14,7 @@ public sealed partial class MembersDialogViewModel : ObservableObject
 {
     private readonly TaskBoardApiClient _api;
     private readonly IClipboardService _clipboard;
+    private readonly IToastService _toasts;
     private readonly IDialogService _dialogs;
     private readonly Action _close;
 
@@ -25,6 +26,7 @@ public sealed partial class MembersDialogViewModel : ObservableObject
         IReadOnlyList<MemberDto> members,
         TaskBoardApiClient api,
         IClipboardService clipboard,
+        IToastService toasts,
         IDialogService dialogs,
         Action close)
     {
@@ -34,6 +36,7 @@ public sealed partial class MembersDialogViewModel : ObservableObject
         CurrentUserId = currentUserId;
         _api = api;
         _clipboard = clipboard;
+        _toasts = toasts;
         _dialogs = dialogs;
         _close = close;
 
@@ -242,6 +245,10 @@ public sealed partial class MembersDialogViewModel : ObservableObject
                 Status = string.IsNullOrWhiteSpace(email)
                     ? "Ссылка создана"
                     : $"Приглашение отправлено на {email}";
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    _toasts.Show("Ссылка-приглашение создана", ToastKind.Success);
+                }
             }
         }
         catch (Exception ex)
@@ -255,13 +262,13 @@ public sealed partial class MembersDialogViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task CopyInviteAsync(InviteDto invite)
+    private void CopyInvite(InviteDto invite)
     {
         try
         {
             _clipboard.SetText(LinkFor(invite));
             Status = "Ссылка скопирована";
-            await Task.CompletedTask;
+            _toasts.Show("Ссылка скопирована", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -290,6 +297,7 @@ public sealed partial class MembersDialogViewModel : ObservableObject
             }
 
             Status = "Ссылка отозвана";
+            _toasts.Show("Ссылка отозвана", ToastKind.Info);
         }
         catch (Exception ex)
         {

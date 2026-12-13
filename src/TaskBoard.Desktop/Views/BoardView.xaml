@@ -46,13 +46,15 @@
                             Content="✎"
                             ToolTip="Переименовать доску"
                             Style="{StaticResource LinkButton}"
+                            AutomationProperties.Name="Переименовать доску"
                             Visibility="{Binding CanRenameBoard, Converter={StaticResource BoolToVisibility}}" />
                     <Button Margin="8,0,0,0"
                             Command="{Binding ToggleFavoriteCommand}"
                             Content="{Binding FavoriteGlyph}"
                             FontSize="18"
                             ToolTip="Избранное"
-                            Style="{StaticResource LinkButton}" />
+                            Style="{StaticResource LinkButton}"
+                            AutomationProperties.Name="Избранное" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="2"
@@ -75,7 +77,8 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal">
-                    <Button Command="{Binding OpenMembersCommand}"
+                    <Button x:Name="MembersButton"
+                            Command="{Binding OpenMembersCommand}"
                             Content="Участники"
                             Style="{StaticResource LinkButton}" />
                     <TextBlock Margin="6,0,10,0"
@@ -97,13 +100,13 @@
 
         <Border Grid.Row="1"
                 Padding="16,10"
-                Background="#FFF7E6"
-                BorderBrush="#FDE68A"
+                Background="{DynamicResource WarningSurface}"
+                BorderBrush="{DynamicResource WarningBorder}"
                 BorderThickness="0,0,0,1"
                 Visibility="{Binding IsArchived, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock VerticalAlignment="Center"
-                           Foreground="#92400E"
+                           Foreground="{DynamicResource WarningForeground}"
                            Text="Доска в архиве — доступен только просмотр." />
                 <Button Margin="14,0,0,0"
                         Command="{Binding RestoreBoardCommand}"
@@ -136,6 +139,7 @@
                                         Margin="0,0,12,0"
                                         Padding="10"
                                         VerticalAlignment="Top"
+                                        AutomationProperties.Name="{Binding Title}"
                                         Background="{DynamicResource SurfaceMuted}"
                                         CornerRadius="12"
                                         Focusable="True"
@@ -177,8 +181,11 @@
                                                        Text="{Binding Cards.Count}" />
                                             <Menu Grid.Column="2"
                                                   Background="Transparent"
+                                                  AutomationProperties.Name="Действия с колонкой"
                                                   Visibility="{Binding DataContext.CanEditContent, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
-                                                <MenuItem Header="⋯" Padding="4,0">
+                                                <MenuItem Header="⋯"
+                                                          Padding="4,0"
+                                                          AutomationProperties.Name="Действия с колонкой">
                                                     <MenuItem Command="{Binding BeginRenameCommand}" Header="Переименовать" />
                                                     <MenuItem Command="{Binding MoveLeftCommand}" Header="Сдвинуть влево" />
                                                     <MenuItem Command="{Binding MoveRightCommand}" Header="Сдвинуть вправо" />
@@ -197,6 +204,7 @@
                                                     <DataTemplate>
                                                         <Border Margin="0,0,0,8"
                                                                 Padding="10"
+                                                                AutomationProperties.Name="{Binding Title}"
                                                                 Background="{DynamicResource Surface}"
                                                                 BorderBrush="{DynamicResource Border}"
                                                                 BorderThickness="1"
@@ -239,7 +247,8 @@
                                                     Command="{Binding AddCardCommand}"
                                                     Content="+"
                                                     FontSize="16"
-                                                    ToolTip="Добавить карточку" />
+                                                    ToolTip="Добавить карточку"
+                                                    AutomationProperties.Name="Добавить карточку" />
                                         </Grid>
                                     </Grid>
                                 </Border>
@@ -267,10 +276,15 @@
                             <TextBlock Margin="0,12,0,6"
                                        Style="{StaticResource MutedText}"
                                        Text="Или из шаблона:" />
-                            <ComboBox DisplayMemberPath="Title"
-                                      ItemsSource="{Binding DataContext.ColumnTemplates, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            <ComboBox ItemsSource="{Binding DataContext.ColumnTemplates, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       SelectedItem="{Binding DataContext.SelectedColumnTemplate, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
-                                      AutomationProperties.Name="Шаблон колонки" />
+                                      AutomationProperties.Name="Шаблон колонки">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Title}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <Button Margin="0,8,0,0"
                                     Command="{Binding DataContext.CreateColumnFromTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     Content="Добавить из шаблона"
@@ -282,8 +296,8 @@
 
             <StackPanel Margin="16" VerticalAlignment="Top" Panel.ZIndex="20">
                 <Border Padding="12"
-                        Background="#FEF2F2"
-                        BorderBrush="#FECACA"
+                        Background="{DynamicResource DangerSurface}"
+                        BorderBrush="{DynamicResource DangerBorder}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
@@ -298,18 +312,20 @@
                                 Style="{StaticResource LinkButton}" />
                     </StackPanel>
                 </Border>
-                <Border Margin="0,8,0,0"
-                        Padding="12"
-                        Background="#ECFDF5"
-                        BorderBrush="#A7F3D0"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Foreground="{DynamicResource Success}"
-                               Text="{Binding Notice}"
-                               TextWrapping="Wrap" />
-                </Border>
             </StackPanel>
+
+            <Border Grid.Row="2"
+                    Panel.ZIndex="30"
+                    Background="{DynamicResource AppBackground}"
+                    Opacity="0.9"
+                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource MutedText}" Text="Загрузка доски…" />
+                    <ProgressBar Width="180"
+                                 Margin="0,10,0,0"
+                                 IsIndeterminate="True" />
+                </StackPanel>
+            </Border>
         </Grid>
 
         <Canvas x:Name="DragLayer"
@@ -321,9 +337,11 @@
         <Grid Grid.Row="0"
               Grid.RowSpan="3"
               Panel.ZIndex="90"
-              Background="#99000000"
+              Background="{DynamicResource Overlay}"
+              KeyboardNavigation.TabNavigation="Cycle"
               Visibility="{Binding IsMembersDialogOpen, Converter={StaticResource BoolToVisibility}}">
-            <ContentControl HorizontalAlignment="Center"
+            <ContentControl x:Name="MembersDialogHost"
+                            HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Content="{Binding MembersDialog}" />
         </Grid>
@@ -331,20 +349,23 @@
         <Grid Grid.Row="0"
               Grid.RowSpan="3"
               Panel.ZIndex="100"
-              Background="#99000000"
+              Background="{DynamicResource Overlay}"
               Visibility="{Binding IsCardDialogOpen, Converter={StaticResource BoolToVisibility}}">
-            <Border Width="560"
+            <Border x:Name="CardDialog"
+                    Width="560"
                     MaxHeight="640"
                     Padding="26"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
+                    KeyboardNavigation.TabNavigation="Cycle"
                     Style="{StaticResource CardBorder}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Style="{StaticResource PageTitle}" Text="Карточка" />
 
                         <TextBlock Margin="0,18,0,0" Style="{StaticResource FieldLabel}" Text="Заголовок" />
-                        <TextBox Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox x:Name="CardTitleBox"
+                                 Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding CanEditContent}"
                                  AutomationProperties.Name="Заголовок" />
 
@@ -358,12 +379,17 @@
                                  AutomationProperties.Name="Описание" />
 
                         <TextBlock Margin="0,14,0,0" Style="{StaticResource FieldLabel}" Text="Колонка" />
-                        <ComboBox DisplayMemberPath="Title"
-                                  ItemsSource="{Binding Columns}"
+                        <ComboBox ItemsSource="{Binding Columns}"
                                   SelectedValue="{Binding SelectedColumnId}"
                                   SelectedValuePath="Id"
                                   IsEnabled="{Binding CanEditContent}"
-                                  AutomationProperties.Name="Колонка карточки" />
+                                  AutomationProperties.Name="Колонка карточки">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Title}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
 
                         <Grid Margin="0,22,0,0">
                             <Button HorizontalAlignment="Left"

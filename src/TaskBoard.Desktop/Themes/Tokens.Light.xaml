@@ -12,4 +12,15 @@
     <SolidColorBrush x:Key="Danger" Color="#DC2626" />
     <SolidColorBrush x:Key="Success" Color="#059669" />
     <SolidColorBrush x:Key="Focus" Color="#2563EB" />
+    <SolidColorBrush x:Key="Favorite" Color="#D97706" />
+    <SolidColorBrush x:Key="ScrollThumb" Color="#C7CBD3" />
+
+    <SolidColorBrush x:Key="DangerSurface" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="DangerBorder" Color="#FECACA" />
+    <SolidColorBrush x:Key="WarningSurface" Color="#FFF7E6" />
+    <SolidColorBrush x:Key="WarningBorder" Color="#FDE68A" />
+    <SolidColorBrush x:Key="WarningForeground" Color="#92400E" />
+    <SolidColorBrush x:Key="SuccessSurface" Color="#ECFDF5" />
+    <SolidColorBrush x:Key="SuccessBorder" Color="#A7F3D0" />
+    <SolidColorBrush x:Key="Overlay" Color="#99000000" />
 </ResourceDictionary>

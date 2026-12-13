@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,11 +18,14 @@ public partial class BoardView : UserControl
     private Rectangle? _dropIndicator;
     private ColumnViewModel? _dropColumn;
     private int _dropIndex = -1;
+    private BoardViewModel? _viewModel;
+    private FrameworkElement? _lastCardElement;
 
     public BoardView()
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         PreviewMouseMove += OnPreviewMouseMove;
         PreviewMouseLeftButtonUp += OnPreviewMouseLeftButtonUp;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -31,8 +35,71 @@ public partial class BoardView : UserControl
     {
         if (DataContext is BoardViewModel viewModel)
         {
+            _viewModel = viewModel;
+            viewModel.PropertyChanged += OnViewModelPropertyChanged;
             await viewModel.InitializeAsync();
         }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        var viewModel = _viewModel;
+        _viewModel = null;
+        _ = viewModel.DisposeAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not BoardViewModel viewModel)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(BoardViewModel.IsCardDialogOpen))
+        {
+            if (viewModel.IsCardDialogOpen)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    CardTitleBox.Focus();
+                    CardTitleBox.SelectAll();
+                });
+            }
+            else if (_lastCardElement is { IsVisible: true } element)
+            {
+                Dispatcher.BeginInvoke(() => element.Focus());
+            }
+        }
+        else if (e.PropertyName == nameof(BoardViewModel.IsMembersDialogOpen))
+        {
+            if (viewModel.IsMembersDialogOpen)
+            {
+                Dispatcher.BeginInvoke(() => FocusFirst(MembersDialogHost));
+            }
+            else
+            {
+                Dispatcher.BeginInvoke(() => MembersButton.Focus());
+            }
+        }
+    }
+
+    private static bool FocusFirst(DependencyObject root)
+    {
+        foreach (var control in FindVisualChildren<Control>(root))
+        {
+            if (control.Focusable && control.IsVisible && control.IsEnabled && control.Focus())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void BoardTitleBox_OnKeyDown(object sender, KeyEventArgs e)
@@ -135,6 +202,7 @@ public partial class BoardView : UserControl
         {
             case Key.Enter:
             case Key.Space:
+                _lastCardElement = element;
                 viewModel.OpenCard(card);
                 e.Handled = true;
                 break;
@@ -188,7 +256,19 @@ public partial class BoardView : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || DataContext is not BoardViewModel viewModel)
+        if (DataContext is not BoardViewModel viewModel)
+        {
+            return;
+        }
+
+        if (e.Key == Key.F5)
+        {
+            viewModel.RetryCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key != Key.Escape)
         {
             return;
         }
@@ -297,6 +377,7 @@ public partial class BoardView : UserControl
         }
 
         var card = _dragCard;
+        var source = _dragSource;
         var dropped = _isDragging;
         var target = _dropColumn;
         var index = _dropIndex;
@@ -310,6 +391,7 @@ public partial class BoardView : UserControl
 
         if (!dropped)
         {
+            _lastCardElement = source;
             viewModel.OpenCard(card);
             return;
         }
@@ -337,8 +419,8 @@ public partial class BoardView : UserControl
         {
             Width = _dragSource?.ActualWidth ?? 250,
             Padding = new Thickness(10),
-            Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0xE7, 0xEB)),
+            Background = ThemeBrush("Surface", Colors.White),
+            BorderBrush = ThemeBrush("Border", Color.FromRgb(0xE5, 0xE7, 0xEB)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Opacity = 0.96,
@@ -346,7 +428,7 @@ public partial class BoardView : UserControl
             {
                 Text = _dragCard.Title,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27)),
+                Foreground = ThemeBrush("Foreground", Color.FromRgb(0x11, 0x18, 0x27)),
             },
             Effect = new System.Windows.Media.Effects.DropShadowEffect
             {
@@ -436,7 +518,7 @@ public partial class BoardView : UserControl
             _dropIndicator = new Rectangle
             {
                 Height = 44,
-                Stroke = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF)),
+                Stroke = ThemeBrush("MutedForeground", Color.FromRgb(0x9C, 0xA3, 0xAF)),
                 StrokeThickness = 2,
                 StrokeDashArray = new DoubleCollection { 4, 3 },
                 RadiusX = 8,
@@ -489,6 +571,9 @@ public partial class BoardView : UserControl
 
         Mouse.Capture(null);
     }
+
+    private static Brush ThemeBrush(string key, Color fallback)
+        => Application.Current?.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
 
     private static FrameworkElement? FindAncestorWithTag<T>(DependencyObject? node) where T : class
     {

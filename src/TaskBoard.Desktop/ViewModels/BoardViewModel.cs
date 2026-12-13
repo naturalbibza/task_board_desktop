@@ -23,6 +23,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private readonly ViewModelFactory _factory;
     private readonly IDialogService _dialogs;
     private readonly IClipboardService _clipboard;
+    private readonly IToastService _toasts;
     private readonly AppSettings _settings;
 
     private SocketIoBoardRealtime? _realtime;
@@ -30,6 +31,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private CardViewModel? _selectedCard;
     private bool _initialized;
     private bool _disposed;
+    private bool _reloading;
 
     public BoardViewModel(
         string boardId,
@@ -40,6 +42,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         ViewModelFactory factory,
         IDialogService dialogs,
         IClipboardService clipboard,
+        IToastService toasts,
         AppSettings settings)
     {
         BoardId = boardId;
@@ -51,6 +54,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         _factory = factory;
         _dialogs = dialogs;
         _clipboard = clipboard;
+        _toasts = toasts;
         _settings = settings;
     }
 
@@ -92,8 +96,6 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
 
     public bool HasError => !string.IsNullOrWhiteSpace(Error);
 
-    public bool HasNotice => !string.IsNullOrWhiteSpace(Notice);
-
     public bool CanAddColumn => CanEditContent && !string.IsNullOrWhiteSpace(NewColumnTitle);
 
     public bool CanCreateColumnFromTemplate => CanEditContent && SelectedColumnTemplate is not null;
@@ -122,10 +124,6 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? error;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNotice))]
-    private string? notice;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAddColumn))]
@@ -509,7 +507,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
                 ColumnTemplates.Add(response.Template);
             }
 
-            Notice = $"Шаблон колонки «{response.Template.Title}» сохранён";
+            _toasts.Show($"Шаблон колонки «{response.Template.Title}» сохранён", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -524,7 +522,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         {
             var response = await _api.SaveBoardTemplateAsync(
                 new SaveBoardTemplateRequest(BoardId, Title));
-            Notice = $"Шаблон доски «{response.Template.Title}» сохранён";
+            _toasts.Show($"Шаблон доски «{response.Template.Title}» сохранён", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -543,6 +541,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
             Members,
             _api,
             _clipboard,
+            _toasts,
             _dialogs,
             CloseMembers);
 
@@ -554,6 +553,27 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     {
         IsMembersDialogOpen = false;
         MembersDialog = null;
+    }
+
+    [RelayCommand]
+    private void CloseMembersDialog() => CloseMembers();
+
+    /// <summary>Esc с уровня окна: закрывает верхний оверлей доски.</summary>
+    public bool TryCloseOverlay()
+    {
+        if (IsCardDialogOpen)
+        {
+            CloseCard();
+            return true;
+        }
+
+        if (IsMembersDialogOpen)
+        {
+            CloseMembers();
+            return true;
+        }
+
+        return false;
     }
 
     [RelayCommand]
@@ -770,6 +790,8 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         if (evt is RealtimeErrorEvent error)
         {
             Error = error.Message;
+            _toasts.Show(error.Message, ToastKind.Error);
+            _ = ReloadSnapshotAsync();
             return;
         }
 
@@ -785,6 +807,29 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         if (IsArchived && IsCardDialogOpen)
         {
             CloseCard();
+        }
+    }
+
+    private async Task ReloadSnapshotAsync()
+    {
+        if (_reloading || _disposed)
+        {
+            return;
+        }
+
+        _reloading = true;
+        try
+        {
+            var snapshot = await _api.GetBoardAsync(BoardId);
+            ApplySnapshot(snapshot);
+        }
+        catch (Exception ex)
+        {
+            Error = UiErrorText.From(ex);
+        }
+        finally
+        {
+            _reloading = false;
         }
     }
 

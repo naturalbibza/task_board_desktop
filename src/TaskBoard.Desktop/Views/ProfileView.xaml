@@ -39,6 +39,9 @@
                                Foreground="{DynamicResource Success}"
                                Text="{Binding Status}"
                                Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+                    <ProgressBar Margin="0,0,0,6"
+                                 IsIndeterminate="True"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
 
                 <Border Margin="0,4,0,0" Style="{StaticResource CardBorder}">
@@ -89,11 +92,16 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <ComboBox DisplayMemberPath="Label"
-                                                  ItemsSource="{Binding DataContext.MessengerTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        <ComboBox ItemsSource="{Binding DataContext.MessengerTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   SelectedValue="{Binding SelectedType, Mode=TwoWay}"
                                                   SelectedValuePath="Value"
-                                                  AutomationProperties.Name="Тип мессенджера" />
+                                                  AutomationProperties.Name="Тип мессенджера">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
                                         <TextBox Grid.Column="1"
                                                  Margin="8,0,0,0"
                                                  Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
@@ -154,6 +162,28 @@
 
                 <Border Margin="0,16,0,0" Style="{StaticResource CardBorder}">
                     <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Внешний вид" />
+                        <TextBlock Margin="0,4,0,14"
+                                   Style="{StaticResource MutedText}"
+                                   Text="Системная тема следует оформлению Windows."
+                                   TextWrapping="Wrap" />
+                        <ComboBox Width="220"
+                                  HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Theme.Options}"
+                                  SelectedValue="{Binding Theme.CurrentMode, Mode=TwoWay}"
+                                  SelectedValuePath="Key"
+                                  AutomationProperties.Name="Тема оформления">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,16,0,0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="Сессии" />
                         <TextBlock Margin="0,4,0,16"
                                    Style="{StaticResource MutedText}"
@@ -171,6 +201,11 @@
                     <Run Text="Сервер:" />
                     <Run Text="{Binding ServerUrl, Mode=OneWay}" />
                 </TextBlock>
+
+                <Button Margin="0,8,0,0"
+                        Command="{Binding OpenAboutCommand}"
+                        Content="О программе и горячие клавиши (F1)"
+                        Style="{StaticResource LinkButton}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

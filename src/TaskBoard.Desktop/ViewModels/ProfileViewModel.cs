@@ -19,6 +19,8 @@ public sealed partial class ProfileViewModel : ObservableObject
     private readonly INavigationService _navigation;
     private readonly ViewModelFactory _factory;
     private readonly IDialogService _dialogs;
+    private readonly IToastService _toasts;
+    private readonly IAboutService _about;
 
     public ProfileViewModel(
         TaskBoardApiClient api,
@@ -27,6 +29,9 @@ public sealed partial class ProfileViewModel : ObservableObject
         INavigationService navigation,
         ViewModelFactory factory,
         IDialogService dialogs,
+        IToastService toasts,
+        IAboutService about,
+        ThemeService theme,
         AppSettings settings)
     {
         _api = api;
@@ -35,10 +40,15 @@ public sealed partial class ProfileViewModel : ObservableObject
         _navigation = navigation;
         _factory = factory;
         _dialogs = dialogs;
+        _toasts = toasts;
+        _about = about;
+        Theme = theme;
         ServerUrl = settings.ServerUrl;
         EmailVerificationRequired = currentUser.EmailVerificationRequired;
         EmailVerified = currentUser.User?.EmailVerified ?? false;
     }
+
+    public ThemeService Theme { get; }
 
     public IReadOnlyList<MessengerTypeOption> MessengerTypes { get; } =
     [
@@ -165,6 +175,7 @@ public sealed partial class ProfileViewModel : ObservableObject
             }
 
             Status = "Профиль сохранён";
+            _toasts.Show("Профиль сохранён", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -196,8 +207,7 @@ public sealed partial class ProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task ChangePasswordAsync()
     {
-        if (NewPassword.Length < 8)
-        {
+        if (NewPassword.Length < 8)        {
             Error = "Новый пароль должен быть не короче 8 символов";
             return;
         }
@@ -246,6 +256,7 @@ public sealed partial class ProfileViewModel : ObservableObject
         {
             await _session.LogoutAllAsync();
             Status = "Остальные сессии завершены";
+            _toasts.Show("Остальные сессии завершены", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -288,6 +299,9 @@ public sealed partial class ProfileViewModel : ObservableObject
 
     [RelayCommand]
     private void Back() => _navigation.Navigate(_factory.CreateBoards());
+
+    [RelayCommand]
+    private void OpenAbout() => _about.Open();
 
     private async Task RefreshCurrentUserAsync()
     {

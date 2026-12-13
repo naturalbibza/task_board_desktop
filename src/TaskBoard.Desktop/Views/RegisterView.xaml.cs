@@ -9,6 +9,7 @@ public partial class RegisterView : UserControl
     public RegisterView()
     {
         InitializeComponent();
+        Loaded += (_, _) => NameBox.Focus();
     }
 
     private void PasswordBox_OnPasswordChanged(object sender, RoutedEventArgs e)

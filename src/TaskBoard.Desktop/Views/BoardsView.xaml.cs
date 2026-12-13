@@ -13,6 +13,32 @@ public partial class BoardsView : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        PreviewKeyDown += OnPreviewKeyDown;
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not BoardsViewModel viewModel)
+        {
+            return;
+        }
+
+        if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            NewBoardBox.Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5)
+        {
+            viewModel.RefreshCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -20,6 +46,7 @@ public partial class BoardsView : UserControl
         if (DataContext is BoardsViewModel viewModel)
         {
             await viewModel.LoadAsync();
+            NewBoardBox.Focus();
         }
     }
 

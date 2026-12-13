@@ -18,7 +18,8 @@
                                Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
 
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Имя (необязательно)" />
-                    <TextBox Margin="0,0,0,14"
+                    <TextBox x:Name="NameBox"
+                             Margin="0,0,0,14"
                              Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Имя" />
 

@@ -21,16 +21,21 @@
                                Text="{Binding UserEmail}" />
                 </StackPanel>
 
-                <Button Margin="0,0,12,0"
-                        VerticalAlignment="Center"
-                        Command="{Binding OpenProfileCommand}"
-                        Content="Профиль"
-                        Style="{StaticResource LinkButton}" />
-                <Button HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Command="{Binding LogoutCommand}"
-                        Content="Выйти"
-                        Style="{StaticResource LinkButton}" />
+                <StackPanel HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                    <Button Margin="0,0,14,0"
+                            Command="{Binding OpenProfileCommand}"
+                            Content="Профиль"
+                            Style="{StaticResource LinkButton}" />
+                    <Button Margin="0,0,14,0"
+                            Command="{Binding OpenAboutCommand}"
+                            Content="О программе"
+                            Style="{StaticResource LinkButton}" />
+                    <Button Command="{Binding LogoutCommand}"
+                            Content="Выйти"
+                            Style="{StaticResource LinkButton}" />
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -43,7 +48,7 @@
 
                 <Border Margin="0,18,0,0"
                         Padding="12"
-                        Background="#FEF2F2"
+                        Background="{DynamicResource DangerSurface}"
                         CornerRadius="8"
                         Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
@@ -60,10 +65,10 @@
 
                 <Border Margin="0,18,0,0"
                         Padding="12"
-                        Background="#FFF7E6"
+                        Background="{DynamicResource WarningSurface}"
                         CornerRadius="8"
                         Visibility="{Binding HasUnverifiedEmail, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Foreground="#92400E"
+                    <TextBlock Foreground="{DynamicResource WarningForeground}"
                                Text="Email не подтверждён — создание досок и приглашения ограничены."
                                TextWrapping="Wrap" />
                 </Border>
@@ -74,7 +79,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox Text="{Binding NewBoardTitle, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox x:Name="NewBoardBox"
+                             Text="{Binding NewBoardTitle, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Название новой доски" />
                     <Button Grid.Column="1"
                             Margin="8,0,0,0"
@@ -93,10 +99,15 @@
                                Text="Из шаблона:" />
                     <ComboBox Grid.Column="1"
                               Margin="10,0,0,0"
-                              DisplayMemberPath="Title"
                               ItemsSource="{Binding BoardTemplates}"
                               SelectedItem="{Binding SelectedTemplate}"
-                              AutomationProperties.Name="Шаблон доски" />
+                              AutomationProperties.Name="Шаблон доски">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Title}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Grid.Column="2"
                             Margin="8,0,0,0"
                             Command="{Binding CreateFromTemplateCommand}"
@@ -157,20 +168,30 @@
                     </ListBox>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <TextBox Width="220"
+                        <TextBox x:Name="SearchBox"
+                                 Width="220"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="Поиск по названию"
                                  AutomationProperties.Name="Поиск по названию" />
                         <ComboBox Width="170"
                                   Margin="8,0,0,0"
-                                  DisplayMemberPath="Label"
                                   ItemsSource="{Binding SortOptions}"
                                   SelectedItem="{Binding SelectedSort}"
-                                  AutomationProperties.Name="Сортировка досок" />
+                                  AutomationProperties.Name="Сортировка досок">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Margin="0,18,0,0"
+                <ProgressBar Margin="0,18,0,0"
+                             IsIndeterminate="True"
+                             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+                <TextBlock Margin="0,8,0,0"
                            Style="{StaticResource MutedText}"
                            Text="Загрузка…"
                            Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
@@ -186,6 +207,7 @@
                             <Border Width="282"
                                     Margin="0,0,12,12"
                                     Padding="16"
+                                    AutomationProperties.Name="{Binding Title}"
                                     Background="{DynamicResource Surface}"
                                     BorderBrush="{DynamicResource Border}"
                                     BorderThickness="1"
@@ -217,7 +239,8 @@
                                                 Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 Style="{StaticResource LinkButton}"
-                                                ToolTip="Избранное">
+                                                ToolTip="Избранное"
+                                                AutomationProperties.Name="Избранное">
                                             <TextBlock x:Name="Star"
                                                        FontSize="18"
                                                        Foreground="{DynamicResource MutedForeground}"
@@ -261,7 +284,7 @@
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding Favorite}" Value="True">
                                     <Setter TargetName="Star" Property="Text" Value="★" />
-                                    <Setter TargetName="Star" Property="Foreground" Value="#D97706" />
+                                    <Setter TargetName="Star" Property="Foreground" Value="{DynamicResource Favorite}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Role}" Value="{x:Static models:BoardRole.OWNER}">
                                     <Setter TargetName="OwnerActions" Property="Visibility" Value="Visible" />

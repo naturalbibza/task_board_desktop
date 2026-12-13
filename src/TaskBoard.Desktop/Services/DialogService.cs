@@ -10,10 +10,23 @@ public interface IDialogService
 public sealed class DialogService : IDialogService
 {
     public bool Confirm(string title, string message)
-        => MessageBox.Show(
-               message,
-               title,
-               MessageBoxButton.YesNo,
-               MessageBoxImage.Question,
-               MessageBoxResult.No) == MessageBoxResult.Yes;
+    {
+        var owner = Application.Current?.MainWindow;
+        var result = owner is null
+            ? MessageBox.Show(
+                message,
+                title,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No)
+            : MessageBox.Show(
+                owner,
+                message,
+                title,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No);
+
+        return result == MessageBoxResult.Yes;
+    }
 }

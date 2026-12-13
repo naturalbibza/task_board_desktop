@@ -26,6 +26,7 @@ public sealed class ViewModelFactory(IServiceProvider services)
             this,
             services.GetRequiredService<IDialogService>(),
             services.GetRequiredService<IClipboardService>(),
+            services.GetRequiredService<IToastService>(),
             services.GetRequiredService<AppSettings>());
 
     public ProfileViewModel CreateProfile() => services.GetRequiredService<ProfileViewModel>();

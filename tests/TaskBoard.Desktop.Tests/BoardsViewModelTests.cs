@@ -49,6 +49,8 @@ public sealed class BoardsViewModelTests
             new NavigationService(),
             factory,
             new NoDialogService(),
+            new NoToasts(),
+            new NoAbout(),
             new AppSettings());
 
         await viewModel.LoadAsync();
@@ -97,6 +99,20 @@ public sealed class BoardsViewModelTests
     private sealed class NoDialogService : IDialogService
     {
         public bool Confirm(string title, string message) => false;
+    }
+
+    private sealed class NoToasts : IToastService
+    {
+        public void Show(string message, ToastKind kind = ToastKind.Info)
+        {
+        }
+    }
+
+    private sealed class NoAbout : IAboutService
+    {
+        public void Open()
+        {
+        }
     }
 
     private sealed class MemorySessionStore : ISessionStore

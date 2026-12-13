@@ -54,6 +54,12 @@ public partial class App : Application
             }
 
             builder.Services.AddSingleton(settings);
+            builder.Services.AddSingleton<UiPreferencesStore>();
+            builder.Services.AddSingleton<ThemeService>();
+            builder.Services.AddSingleton<ToastService>();
+            builder.Services.AddSingleton<IToastService>(sp => sp.GetRequiredService<ToastService>());
+            builder.Services.AddSingleton<AboutViewModel>();
+            builder.Services.AddSingleton<IAboutService>(sp => sp.GetRequiredService<AboutViewModel>());
             builder.Services.AddSingleton<CookieContainer>();
             builder.Services.AddSingleton(sp =>
             {
@@ -90,6 +96,9 @@ public partial class App : Application
 
             _host = builder.Build();
             await _host.StartAsync();
+
+            _host.Services.GetRequiredService<ThemeService>().Initialize();
+            _host.Services.GetRequiredService<TaskBoardApiClient>().Unauthorized += OnApiUnauthorized;
 
             Logger?.LogInformation(
                 "Запуск {App} {Version}; сервер: {ServerUrl}; API: {ApiVersion}",
@@ -187,6 +196,55 @@ public partial class App : Application
         }
 
         base.OnExit(e);
+    }
+
+    private bool _handlingUnauthorized;
+
+    private void OnApiUnauthorized(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => OnApiUnauthorized(sender, e));
+            return;
+        }
+
+        if (_handlingUnauthorized || _host is null)
+        {
+            return;
+        }
+
+        // Во время восстановления сессии 401 — это нормальный «нет сессии».
+        var currentUser = _host.Services.GetRequiredService<CurrentUserState>();
+        if (!currentUser.IsAuthenticated)
+        {
+            return;
+        }
+
+        _handlingUnauthorized = true;
+        _ = HandleUnauthorizedAsync(_host.Services);
+    }
+
+    private async Task HandleUnauthorizedAsync(IServiceProvider services)
+    {
+        try
+        {
+            Logger?.LogInformation("Сессия истекла — выход на экран входа");
+            await services.GetRequiredService<SessionService>().ClearAsync();
+            services.GetRequiredService<CurrentUserState>().Clear();
+
+            var login = services.GetRequiredService<ViewModelFactory>().CreateLogin();
+            login.SetError("Сессия истекла — войдите снова.");
+            services.GetRequiredService<INavigationService>().Navigate(login);
+            services.GetRequiredService<IToastService>().Show("Сессия истекла", ToastKind.Info);
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogWarning(ex, "Не удалось корректно завершить истёкшую сессию");
+        }
+        finally
+        {
+            _handlingUnauthorized = false;
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

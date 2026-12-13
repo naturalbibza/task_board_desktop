@@ -62,6 +62,7 @@ public sealed class MembersDialogViewModelTests
             ],
             api,
             new FakeClipboard(),
+            new FakeToasts(),
             new YesDialog(),
             () => closed = true);
 
@@ -94,6 +95,13 @@ public sealed class MembersDialogViewModelTests
         public string? Text { get; private set; }
 
         public void SetText(string text) => Text = text;
+    }
+
+    private sealed class FakeToasts : IToastService
+    {
+        public List<string> Messages { get; } = [];
+
+        public void Show(string message, ToastKind kind = ToastKind.Info) => Messages.Add(message);
     }
 
     private sealed class YesDialog : IDialogService

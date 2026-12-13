@@ -9,6 +9,7 @@ public partial class LoginView : UserControl
     public LoginView()
     {
         InitializeComponent();
+        Loaded += (_, _) => EmailBox.Focus();
     }
 
     private void PasswordBox_OnPasswordChanged(object sender, RoutedEventArgs e)

@@ -28,6 +28,8 @@ public sealed partial class BoardsViewModel : ObservableObject
     private readonly INavigationService _navigation;
     private readonly ViewModelFactory _factory;
     private readonly IDialogService _dialogs;
+    private readonly IToastService _toasts;
+    private readonly IAboutService _about;
 
     private List<BoardDto> _active = [];
     private List<BoardDto> _archived = [];
@@ -39,6 +41,8 @@ public sealed partial class BoardsViewModel : ObservableObject
         INavigationService navigation,
         ViewModelFactory factory,
         IDialogService dialogs,
+        IToastService toasts,
+        IAboutService about,
         AppSettings settings)
     {
         _api = api;
@@ -47,6 +51,8 @@ public sealed partial class BoardsViewModel : ObservableObject
         _navigation = navigation;
         _factory = factory;
         _dialogs = dialogs;
+        _toasts = toasts;
+        _about = about;
         ServerUrl = settings.ServerUrl;
         SelectedSort = SortOptions[0];
     }
@@ -190,6 +196,9 @@ public sealed partial class BoardsViewModel : ObservableObject
     [RelayCommand]
     private void OpenProfile() => _navigation.Navigate(_factory.CreateProfile());
 
+    [RelayCommand]
+    private void OpenAbout() => _about.Open();
+
     [RelayCommand(CanExecute = nameof(CanCreateBoard))]
     private async Task CreateBoardAsync()
     {
@@ -284,6 +293,7 @@ public sealed partial class BoardsViewModel : ObservableObject
             _active = _active.Where(b => b.Id != board.Id).ToList();
             _archived = [response.Board, .. _archived.Where(b => b.Id != board.Id)];
             RefreshVisible();
+            _toasts.Show($"Доска «{board.Title}» в архиве", ToastKind.Info);
         }
         catch (Exception ex)
         {
@@ -301,6 +311,7 @@ public sealed partial class BoardsViewModel : ObservableObject
             _archived = _archived.Where(b => b.Id != board.Id).ToList();
             _active = [response.Board, .. _active.Where(b => b.Id != board.Id)];
             RefreshVisible();
+            _toasts.Show($"Доска «{board.Title}» восстановлена", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -325,6 +336,7 @@ public sealed partial class BoardsViewModel : ObservableObject
             _active = _active.Where(b => b.Id != board.Id).ToList();
             _archived = _archived.Where(b => b.Id != board.Id).ToList();
             RefreshVisible();
+            _toasts.Show($"Доска «{board.Title}» удалена", ToastKind.Info);
         }
         catch (Exception ex)
         {
