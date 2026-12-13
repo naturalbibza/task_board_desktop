@@ -278,9 +278,11 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     }
 
     [RelayCommand]
-    private void CloseCard()
+    private void CloseCard() => CloseCard(stopEditing: true);
+
+    private void CloseCard(bool stopEditing)
     {
-        if (_selectedCard is not null && CanEditContent)
+        if (stopEditing && _selectedCard is not null && CanEditContent)
         {
             _ = _realtime?.StopEditingAsync(_selectedCard.Id);
         }
@@ -346,7 +348,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         try
         {
             await _realtime!.DeleteCardAsync(_selectedCard.Id);
-            CloseCard();
+            CloseCard(stopEditing: false);
         }
         catch (Exception ex)
         {
@@ -803,6 +805,11 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
 
         SyncBoardFromState(updateFavorite: evt is BoardStateEvent);
         RebuildColumns();
+
+        if (evt is CardDeletedEvent deleted && _selectedCard?.Id == deleted.CardId)
+        {
+            CloseCard(stopEditing: false);
+        }
 
         if (IsArchived && IsCardDialogOpen)
         {

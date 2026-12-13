@@ -60,7 +60,13 @@ public sealed class UiPreferencesStore
 
         try
         {
-            var json = File.ReadAllBytes(_filePath);
+            var bytes = File.ReadAllBytes(_filePath);
+            var json = bytes.AsSpan();
+            if (json.Length >= 3 && json[0] == 0xEF && json[1] == 0xBB && json[2] == 0xBF)
+            {
+                json = json[3..];
+            }
+
             var preferences = JsonSerializer.Deserialize<UiPreferences>(json, JsonOptions)
                 ?? new UiPreferences();
             preferences.Theme = ThemeModes.Normalize(preferences.Theme);
