@@ -25,6 +25,7 @@ public sealed class ViewModelFactory(IServiceProvider services)
             services.GetRequiredService<INavigationService>(),
             this,
             services.GetRequiredService<IDialogService>(),
+            services.GetRequiredService<IClipboardService>(),
             services.GetRequiredService<AppSettings>());
 
     public IncompatibleViewModel CreateIncompatible(string? apiVersion, string serverUrl)

@@ -74,6 +74,7 @@ public partial class App : Application
             builder.Services.AddSingleton<CurrentUserState>();
             builder.Services.AddSingleton<ViewModelFactory>();
             builder.Services.AddSingleton<IDialogService, DialogService>();
+            builder.Services.AddSingleton<IClipboardService, ClipboardService>();
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<RegisterViewModel>();
             builder.Services.AddTransient<BoardsViewModel>();

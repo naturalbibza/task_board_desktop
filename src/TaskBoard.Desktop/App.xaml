@@ -13,6 +13,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <conv:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+            <conv:StringToVisibilityConverter x:Key="StringToVisibility" />
             <conv:BoardRoleToLabelConverter x:Key="BoardRoleLabel" />
 
             <DataTemplate DataType="{x:Type vm:WelcomeViewModel}">
@@ -29,6 +30,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type vm:BoardViewModel}">
                 <views:BoardView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MembersDialogViewModel}">
+                <views:MembersDialogView />
             </DataTemplate>
             <DataTemplate DataType="{x:Type vm:IncompatibleViewModel}">
                 <views:IncompatibleView />

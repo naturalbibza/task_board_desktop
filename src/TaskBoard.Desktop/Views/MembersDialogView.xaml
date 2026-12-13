@@ -1,0 +1,256 @@
+<UserControl x:Class="TaskBoard.Desktop.Views.MembersDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:TaskBoard.Core.Models;assembly=TaskBoard.Core">
+    <Border Width="760"
+            MaxHeight="680"
+            Padding="26"
+            Style="{StaticResource CardBorder}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Участники и доступ" />
+                    <TextBlock Margin="0,5,0,0"
+                               Style="{StaticResource MutedText}"
+                               Text="{Binding BoardTitle, StringFormat='Доска «{0}»'}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Command="{Binding CloseCommand}"
+                        Content="Закрыть"
+                        Style="{StaticResource LinkButton}" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Margin="0,0,0,6"
+                               Style="{StaticResource ErrorText}"
+                               Text="{Binding Error}"
+                               Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Margin="0,0,0,6"
+                               Foreground="{DynamicResource Success}"
+                               Text="{Binding Status}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}">
+                        <Run Text="Участники · " />
+                        <Run Text="{Binding Members.Count, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <ItemsControl ItemsSource="{Binding Members}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,8"
+                                        Padding="12"
+                                        Background="{DynamicResource SurfaceMuted}"
+                                        CornerRadius="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource MutedText}" Text="{Binding Email}" />
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Margin="10,0"
+                                                   VerticalAlignment="Center"
+                                                   Style="{StaticResource MutedText}"
+                                                   Text="{Binding Role, Converter={StaticResource BoardRoleLabel}}" />
+
+                                        <Button Grid.Column="2"
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center"
+                                                Content="Контакты"
+                                                Style="{StaticResource LinkButton}">
+                                            <Button.ToolTip>
+                                                <ToolTip>
+                                                    <StackPanel MaxWidth="320">
+                                                        <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                                                        <TextBlock Margin="0,3,0,0" Text="{Binding Email}" TextWrapping="Wrap" />
+                                                        <TextBlock Margin="0,3,0,0"
+                                                                   Text="{Binding Phone}"
+                                                                   TextWrapping="Wrap"
+                                                                   Visibility="{Binding Phone, Converter={StaticResource StringToVisibility}}" />
+                                                        <TextBlock Margin="0,6,0,0"
+                                                                   Text="{Binding Description}"
+                                                                   TextWrapping="Wrap"
+                                                                   Visibility="{Binding Description, Converter={StaticResource StringToVisibility}}" />
+                                                        <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Messengers}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Margin="0,2,0,0">
+                                                                        <Run Text="{Binding Type, Mode=OneWay}" />
+                                                                        <Run Text=": " />
+                                                                        <Run Text="{Binding Value, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </ToolTip>
+                                            </Button.ToolTip>
+                                        </Button>
+
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                            <StackPanel x:Name="RoleButtons"
+                                                        Orientation="Horizontal"
+                                                        Visibility="{Binding DataContext.CanManage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+                                                <Button Command="{Binding DataContext.SetViewerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="набл."
+                                                        Style="{StaticResource LinkButton}"
+                                                        ToolTip="Сделать наблюдателем" />
+                                                <Button Margin="8,0,0,0"
+                                                        Command="{Binding DataContext.SetEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="ред."
+                                                        Style="{StaticResource LinkButton}"
+                                                        ToolTip="Сделать редактором" />
+                                                <Button Margin="8,0,0,0"
+                                                        Command="{Binding DataContext.SetAdminCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="адм."
+                                                        IsEnabled="{Binding DataContext.CanAssignAdmin, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        Style="{StaticResource LinkButton}"
+                                                        ToolTip="Сделать администратором" />
+                                            </StackPanel>
+
+                                            <Button x:Name="RemoveButton"
+                                                    Margin="8,0,0,0"
+                                                    Command="{Binding DataContext.RemoveMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Удалить"
+                                                    Foreground="{DynamicResource Danger}"
+                                                    Style="{StaticResource LinkButton}"
+                                                    Visibility="{Binding DataContext.CanManage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Role}" Value="{x:Static models:BoardRole.OWNER}">
+                                        <Setter TargetName="RoleButtons" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="RemoveButton" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Visibility="{Binding CanInvite, Converter={StaticResource BoolToVisibility}}">
+                        <Border Height="1"
+                                Margin="0,16"
+                                Background="{DynamicResource Border}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Ссылки-приглашения" />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="190" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox DisplayMemberPath="Label"
+                                      ItemsSource="{Binding InviteRoles}"
+                                      SelectedItem="{Binding SelectedInviteRole}"
+                                      AutomationProperties.Name="Роль по ссылке" />
+                            <TextBox Grid.Column="1"
+                                     Margin="8,0,0,0"
+                                     Text="{Binding InviteEmail, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Email (необязательно)"
+                                     AutomationProperties.Name="Email для приглашения" />
+                            <Button Grid.Column="2"
+                                    Margin="8,0,0,0"
+                                    Command="{Binding CreateInviteCommand}"
+                                    Content="Пригласить" />
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource MutedText}"
+                                   Text="Ссылок пока нет."
+                                   Visibility="{Binding HasInvites, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBlock Style="{StaticResource MutedText}"
+                                   Text="Загрузка ссылок…"
+                                   Visibility="{Binding IsLoadingInvites, Converter={StaticResource BoolToVisibility}}" />
+
+                        <ItemsControl ItemsSource="{Binding Invites}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,0,8"
+                                            Padding="10"
+                                            BorderBrush="{DynamicResource Border}"
+                                            BorderThickness="1"
+                                            CornerRadius="8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="InviteRoleText"
+                                                               FontWeight="Medium"
+                                                               Text="{Binding Role, Converter={StaticResource BoardRoleLabel}}" />
+                                                    <TextBlock Margin="8,0,0,0"
+                                                               Style="{StaticResource MutedText}"
+                                                               Text="{Binding Email}" />
+                                                </StackPanel>
+                                                <TextBlock Margin="0,3,0,0"
+                                                           Style="{StaticResource MutedText}"
+                                                           Text="{Binding ExpiresAt, StringFormat='до {0:dd.MM.yyyy HH:mm}'}" />
+                                            </StackPanel>
+
+                                            <Button x:Name="CopyButton"
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Command="{Binding DataContext.CopyInviteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Копировать"
+                                                    Style="{StaticResource LinkButton}" />
+                                            <Button x:Name="RevokeButton"
+                                                    Grid.Column="2"
+                                                    Margin="8,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Command="{Binding DataContext.RevokeInviteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Отозвать"
+                                                    Foreground="{DynamicResource Danger}"
+                                                    Style="{StaticResource LinkButton}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Revoked}" Value="True">
+                                            <Setter TargetName="InviteRoleText" Property="Text" Value="ссылка отозвана" />
+                                            <Setter TargetName="CopyButton" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="RevokeButton" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Button Grid.Row="2"
+                    Margin="0,16,0,0"
+                    HorizontalAlignment="Right"
+                    Command="{Binding CloseCommand}"
+                    Content="Готово" />
+        </Grid>
+    </Border>
+</UserControl>

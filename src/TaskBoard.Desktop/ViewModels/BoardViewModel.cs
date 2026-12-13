@@ -22,6 +22,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private readonly INavigationService _navigation;
     private readonly ViewModelFactory _factory;
     private readonly IDialogService _dialogs;
+    private readonly IClipboardService _clipboard;
     private readonly AppSettings _settings;
 
     private SocketIoBoardRealtime? _realtime;
@@ -38,6 +39,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         INavigationService navigation,
         ViewModelFactory factory,
         IDialogService dialogs,
+        IClipboardService clipboard,
         AppSettings settings)
     {
         BoardId = boardId;
@@ -48,6 +50,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         _navigation = navigation;
         _factory = factory;
         _dialogs = dialogs;
+        _clipboard = clipboard;
         _settings = settings;
     }
 
@@ -89,7 +92,13 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
 
     public bool HasError => !string.IsNullOrWhiteSpace(Error);
 
+    public bool HasNotice => !string.IsNullOrWhiteSpace(Notice);
+
     public bool CanAddColumn => CanEditContent && !string.IsNullOrWhiteSpace(NewColumnTitle);
+
+    public bool CanCreateColumnFromTemplate => CanEditContent && SelectedColumnTemplate is not null;
+
+    public ObservableCollection<ColumnTemplateDto> ColumnTemplates { get; } = [];
 
     [ObservableProperty]
     private string title;
@@ -115,8 +124,22 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private string? error;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string? notice;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAddColumn))]
     private string newColumnTitle = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCreateColumnFromTemplate))]
+    private ColumnTemplateDto? selectedColumnTemplate;
+
+    [ObservableProperty]
+    private bool isMembersDialogOpen;
+
+    [ObservableProperty]
+    private MembersDialogViewModel? membersDialog;
 
     [ObservableProperty]
     private bool isEditingBoardTitle;
@@ -148,6 +171,9 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
 
     partial void OnNewColumnTitleChanged(string value) => AddColumnCommand.NotifyCanExecuteChanged();
 
+    partial void OnSelectedColumnTemplateChanged(ColumnTemplateDto? value)
+        => CreateColumnFromTemplateCommand.NotifyCanExecuteChanged();
+
     public async Task InitializeAsync()
     {
         if (_initialized || _disposed)
@@ -163,6 +189,20 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         {
             var snapshot = await _api.GetBoardAsync(BoardId);
             ApplySnapshot(snapshot);
+
+            try
+            {
+                var templates = await _api.GetColumnTemplatesAsync();
+                ColumnTemplates.Clear();
+                foreach (var template in templates.Templates)
+                {
+                    ColumnTemplates.Add(template);
+                }
+            }
+            catch
+            {
+                // Шаблоны не обязательны для работы доски.
+            }
         }
         catch (Exception ex)
         {
@@ -336,6 +376,25 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanCreateColumnFromTemplate))]
+    private async Task CreateColumnFromTemplateAsync()
+    {
+        var template = SelectedColumnTemplate;
+        if (template is null || !RequireEdit())
+        {
+            return;
+        }
+
+        try
+        {
+            await _realtime!.CreateColumnFromTemplateAsync(BoardId, template.Id);
+        }
+        catch (Exception ex)
+        {
+            Error = UiErrorText.From(ex);
+        }
+    }
+
     public async Task AddCardAsync(ColumnViewModel column)
     {
         var title = column.NewCardTitle.Trim();
@@ -436,6 +495,65 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         {
             Error = UiErrorText.From(ex);
         }
+    }
+
+    public async Task SaveColumnAsTemplateAsync(ColumnViewModel column)
+    {
+        try
+        {
+            var response = await _api.SaveColumnTemplateAsync(
+                new SaveColumnTemplateRequest(column.Id, column.Title));
+
+            if (ColumnTemplates.All(t => t.Id != response.Template.Id))
+            {
+                ColumnTemplates.Add(response.Template);
+            }
+
+            Notice = $"Шаблон колонки «{response.Template.Title}» сохранён";
+        }
+        catch (Exception ex)
+        {
+            Error = UiErrorText.From(ex);
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveBoardAsTemplateAsync()
+    {
+        try
+        {
+            var response = await _api.SaveBoardTemplateAsync(
+                new SaveBoardTemplateRequest(BoardId, Title));
+            Notice = $"Шаблон доски «{response.Template.Title}» сохранён";
+        }
+        catch (Exception ex)
+        {
+            Error = UiErrorText.From(ex);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenMembers()
+    {
+        MembersDialog = new MembersDialogViewModel(
+            BoardId,
+            Title,
+            Role,
+            _currentUser.User?.Id ?? string.Empty,
+            Members,
+            _api,
+            _clipboard,
+            _dialogs,
+            CloseMembers);
+
+        IsMembersDialogOpen = true;
+        _ = MembersDialog.InitializeAsync();
+    }
+
+    private void CloseMembers()
+    {
+        IsMembersDialogOpen = false;
+        MembersDialog = null;
     }
 
     [RelayCommand]
@@ -683,6 +801,8 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(Members));
         OnPropertyChanged(nameof(OnlineUsers));
         OnPropertyChanged(nameof(OnlineText));
+        MembersDialog?.SyncMembers(Members);
+        MembersDialog?.UpdateMyRole(Role);
     }
 
     private void RebuildColumns()
@@ -751,7 +871,9 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(CanDeleteBoard));
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(CanAddColumn));
+        OnPropertyChanged(nameof(CanCreateColumnFromTemplate));
         AddColumnCommand.NotifyCanExecuteChanged();
+        CreateColumnFromTemplateCommand.NotifyCanExecuteChanged();
     }
 
     public async ValueTask DisposeAsync()
@@ -762,6 +884,8 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         }
 
         _disposed = true;
+        IsMembersDialogOpen = false;
+        MembersDialog = null;
 
         if (_realtime is not null)
         {

@@ -94,4 +94,10 @@ public sealed partial class ColumnViewModel : ObservableObject
     {
         await _owner.MoveColumnAsync(this, 1);
     }
+
+    [RelayCommand]
+    private async Task SaveAsTemplateAsync()
+    {
+        await _owner.SaveColumnAsTemplateAsync(this);
+    }
 }

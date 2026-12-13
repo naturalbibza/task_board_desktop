@@ -75,7 +75,19 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal">
-                    <Button Command="{Binding ArchiveBoardCommand}"
+                    <Button Command="{Binding OpenMembersCommand}"
+                            Content="Участники"
+                            Style="{StaticResource LinkButton}" />
+                    <TextBlock Margin="6,0,10,0"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource MutedText}"
+                               Text="{Binding Members.Count}" />
+                    <Button Command="{Binding SaveBoardAsTemplateCommand}"
+                            Content="В шаблон"
+                            Style="{StaticResource LinkButton}"
+                            Visibility="{Binding IsOwner, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Margin="10,0,0,0"
+                            Command="{Binding ArchiveBoardCommand}"
                             Content="В архив"
                             Style="{StaticResource LinkButton}"
                             Visibility="{Binding CanManageBoard, Converter={StaticResource BoolToVisibility}}" />
@@ -170,6 +182,7 @@
                                                     <MenuItem Command="{Binding BeginRenameCommand}" Header="Переименовать" />
                                                     <MenuItem Command="{Binding MoveLeftCommand}" Header="Сдвинуть влево" />
                                                     <MenuItem Command="{Binding MoveRightCommand}" Header="Сдвинуть вправо" />
+                                                    <MenuItem Command="{Binding SaveAsTemplateCommand}" Header="Сохранить как шаблон" />
                                                     <Separator />
                                                     <MenuItem Command="{Binding DeleteCommand}" Header="Удалить колонку" />
                                                 </MenuItem>
@@ -250,31 +263,53 @@
                             <Button Margin="0,8,0,0"
                                     Command="{Binding AddColumnCommand}"
                                     Content="Добавить колонку" />
+
+                            <TextBlock Margin="0,12,0,6"
+                                       Style="{StaticResource MutedText}"
+                                       Text="Или из шаблона:" />
+                            <ComboBox DisplayMemberPath="Title"
+                                      ItemsSource="{Binding DataContext.ColumnTemplates, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      SelectedItem="{Binding DataContext.SelectedColumnTemplate, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                      AutomationProperties.Name="Шаблон колонки" />
+                            <Button Margin="0,8,0,0"
+                                    Command="{Binding DataContext.CreateColumnFromTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Content="Добавить из шаблона"
+                                    Style="{StaticResource LinkButton}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Margin="16"
-                    Padding="12"
-                    VerticalAlignment="Top"
-                    Background="#FEF2F2"
-                    BorderBrush="#FECACA"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Panel.ZIndex="20"
-                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center"
-                               Foreground="{DynamicResource Danger}"
-                               Text="{Binding Error}"
+            <StackPanel Margin="16" VerticalAlignment="Top" Panel.ZIndex="20">
+                <Border Padding="12"
+                        Background="#FEF2F2"
+                        BorderBrush="#FECACA"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Danger}"
+                                   Text="{Binding Error}"
+                                   TextWrapping="Wrap" />
+                        <Button Margin="12,0,0,0"
+                                Command="{Binding RetryCommand}"
+                                Content="Повторить"
+                                Style="{StaticResource LinkButton}" />
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,8,0,0"
+                        Padding="12"
+                        Background="#ECFDF5"
+                        BorderBrush="#A7F3D0"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Foreground="{DynamicResource Success}"
+                               Text="{Binding Notice}"
                                TextWrapping="Wrap" />
-                    <Button Margin="12,0,0,0"
-                            Command="{Binding RetryCommand}"
-                            Content="Повторить"
-                            Style="{StaticResource LinkButton}" />
-                </StackPanel>
-            </Border>
+                </Border>
+            </StackPanel>
         </Grid>
 
         <Canvas x:Name="DragLayer"
@@ -282,6 +317,16 @@
                 Grid.RowSpan="3"
                 IsHitTestVisible="False"
                 Panel.ZIndex="50" />
+
+        <Grid Grid.Row="0"
+              Grid.RowSpan="3"
+              Panel.ZIndex="90"
+              Background="#99000000"
+              Visibility="{Binding IsMembersDialogOpen, Converter={StaticResource BoolToVisibility}}">
+            <ContentControl HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{Binding MembersDialog}" />
+        </Grid>
 
         <Grid Grid.Row="0"
               Grid.RowSpan="3"
