@@ -1,0 +1,206 @@
+﻿<Window x:Class="TaskBoard.DragSpike.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Task Board — DnD spike"
+        Width="1100"
+        Height="700"
+        MinWidth="760"
+        MinHeight="480"
+        Background="#F5F6F8"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Padding="16"
+                Background="White"
+                BorderBrush="#E5E7EB"
+                BorderThickness="0,0,0,1">
+            <StackPanel>
+                <TextBlock Text="DnD spike: карточки и колонки"
+                           FontSize="18"
+                           FontWeight="SemiBold" />
+                <TextBlock Margin="0,4,0,0"
+                           Foreground="#6B7280"
+                           Text="Потяните карточку мышью. Пунктирная рамка — место будущего дропа." />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      Padding="16"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="300"
+                        Margin="0,0,12,0"
+                        Padding="10"
+                        VerticalAlignment="Top"
+                        Background="#EBECF0"
+                        CornerRadius="12"
+                        Tag="{Binding ElementName=Col0}">
+                    <StackPanel>
+                        <TextBlock Text="TO DO"
+                                   Foreground="#6B7280"
+                                   FontSize="12"
+                                   FontWeight="SemiBold" />
+                        <ItemsControl x:Name="Col0" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,8">
+                                        <Border x:Name="Card"
+                                                Padding="10"
+                                                Background="White"
+                                                BorderBrush="#E5E7EB"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Cursor="Hand"
+                                                MouseLeftButtonDown="Card_MouseLeftButtonDown">
+                                            <TextBlock Text="{Binding Title}"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="#111827" />
+                                        </Border>
+                                        <Rectangle x:Name="Placeholder"
+                                                   Height="46"
+                                                   Stroke="#9CA3AF"
+                                                   StrokeDashArray="4 3"
+                                                   StrokeThickness="2"
+                                                   RadiusX="8"
+                                                   RadiusY="8"
+                                                   Visibility="Collapsed" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                            <Setter TargetName="Card" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                            <Setter TargetName="Card" Property="Opacity" Value="0.3" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Width="300"
+                        Margin="0,0,12,0"
+                        Padding="10"
+                        VerticalAlignment="Top"
+                        Background="#EBECF0"
+                        CornerRadius="12"
+                        Tag="{Binding ElementName=Col1}">
+                    <StackPanel>
+                        <TextBlock Text="IN PROGRESS"
+                                   Foreground="#6B7280"
+                                   FontSize="12"
+                                   FontWeight="SemiBold" />
+                        <ItemsControl x:Name="Col1" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,8">
+                                        <Border x:Name="Card"
+                                                Padding="10"
+                                                Background="White"
+                                                BorderBrush="#E5E7EB"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Cursor="Hand"
+                                                MouseLeftButtonDown="Card_MouseLeftButtonDown">
+                                            <TextBlock Text="{Binding Title}"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="#111827" />
+                                        </Border>
+                                        <Rectangle x:Name="Placeholder"
+                                                   Height="46"
+                                                   Stroke="#9CA3AF"
+                                                   StrokeDashArray="4 3"
+                                                   StrokeThickness="2"
+                                                   RadiusX="8"
+                                                   RadiusY="8"
+                                                   Visibility="Collapsed" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                            <Setter TargetName="Card" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                            <Setter TargetName="Card" Property="Opacity" Value="0.3" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Width="300"
+                        Padding="10"
+                        VerticalAlignment="Top"
+                        Background="#EBECF0"
+                        CornerRadius="12"
+                        Tag="{Binding ElementName=Col2}">
+                    <StackPanel>
+                        <TextBlock Text="DONE"
+                                   Foreground="#6B7280"
+                                   FontSize="12"
+                                   FontWeight="SemiBold" />
+                        <ItemsControl x:Name="Col2" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,8">
+                                        <Border x:Name="Card"
+                                                Padding="10"
+                                                Background="White"
+                                                BorderBrush="#E5E7EB"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Cursor="Hand"
+                                                MouseLeftButtonDown="Card_MouseLeftButtonDown">
+                                            <TextBlock Text="{Binding Title}"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="#111827" />
+                                        </Border>
+                                        <Rectangle x:Name="Placeholder"
+                                                   Height="46"
+                                                   Stroke="#9CA3AF"
+                                                   StrokeDashArray="4 3"
+                                                   StrokeThickness="2"
+                                                   RadiusX="8"
+                                                   RadiusY="8"
+                                                   Visibility="Collapsed" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                            <Setter TargetName="Card" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                            <Setter TargetName="Card" Property="Opacity" Value="0.3" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Margin="8,6,0,0"
+                           VerticalAlignment="Top"
+                           Foreground="#9CA3AF"
+                           Text="Это прототип: данные не сохраняются." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Canvas x:Name="DragLayer"
+                Grid.Row="0"
+                Grid.RowSpan="2"
+                IsHitTestVisible="False"
+                Panel.ZIndex="100" />
+    </Grid>
+</Window>

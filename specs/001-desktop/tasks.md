@@ -15,14 +15,17 @@
 
 ## Фаза 1. Spike: авторизация и Socket.IO
 
-- [ ] 1.1 Консольный spike: `POST /auth/login` через `HttpClient` + `CookieContainer`
-- [ ] 1.2 `GET /auth/me`, `GET /boards`, `GET /boards/:id` с cookie
-- [ ] 1.3 Подключение `SocketIOClient` к проду с cookie в handshake
-- [ ] 1.4 `board:join` → `board:state`; `card:create` → `card:created`
-- [ ] 1.5 Проверка reconnect: разрыв сети/перезапуск → join и снапшот
-- [ ] 1.6 Решение: cookie работает / нужен Bearer `POST /auth/token`
-- [ ] 1.7 Мини-прототип WPF: перетаскивание карточки с adorner-«тенью»
-- **Чекпоинт:** известно, как авторизуемся и как делаем DnD. Риски сняты.
+- [x] 1.1 Консольный spike: `POST /auth/login` через `HttpClient` + `CookieContainer`
+- [x] 1.2 `GET /auth/me`, `GET /boards`, `GET /boards/:id` с cookie
+- [x] 1.3 Подключение `SocketIOClient` к проду с cookie в handshake
+- [x] 1.4 `board:join` → `board:state`; `card:create` → `card:created`
+- [x] 1.5 Проверка reconnect: разрыв сети/перезапуск → join и снапшот
+- [x] 1.6 Решение: cookie работает / нужен Bearer `POST /auth/token`
+- [x] 1.7 Мини-прототип WPF: перетаскивание карточки с adorner-«тенью»
+- **Чекпоинт 2026-12-13:** cookie работает и для REST, и для Socket.IO — Bearer-эндпоинт
+  не нужен. `SocketIOClient` 4.0.5 совместим с .NET 10. DnD-прототип на WPF собирается
+  и запускается; подход: Canvas-призрак + placeholder в коллекции. Результаты —
+  `spike/README.md`.
 
 ## Фаза 2. Каркас решения и CI
 
