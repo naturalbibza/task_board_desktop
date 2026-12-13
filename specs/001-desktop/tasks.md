@@ -43,13 +43,17 @@
 
 ## Фаза 3. Core: API, модели, сессия, права
 
-- [ ] 3.1 DTO под `docs/api-contract.md` (records, camelCase, nullable)
-- [ ] 3.2 `TaskBoardApiClient`: auth, профиль, доски, участники, инвайты, шаблоны
-- [ ] 3.3 `ApiException` + маппинг кодов и сообщений
-- [ ] 3.4 `SessionStore` (DPAPI), загрузка/очистка сессии, 401-обработка
-- [ ] 3.5 `BoardPermissions.Can` — копия веб-матрицы
-- [ ] 3.6 Unit-тесты: DTO, API-клиент (fake handler), права, сессия
-- **Чекпоинт:** Core покрыт тестами, WPF ещё не нужен.
+- [x] 3.1 DTO под `docs/api-contract.md` (records, camelCase, nullable)
+- [x] 3.2 `TaskBoardApiClient`: auth, профиль, доски, участники, инвайты, шаблоны
+- [x] 3.3 `ApiException` + маппинг кодов и сообщений
+- [x] 3.4 `SessionStore` (DPAPI), загрузка/очистка сессии, 401-обработка
+- [x] 3.5 `BoardPermissions.Can` — копия веб-матрицы
+- [x] 3.6 Unit-тесты: DTO, API-клиент (fake handler), права, сессия
+- **Чекпоинт 2026-12-13:** DTO всех сущностей контракта, REST-клиент со всеми
+  эндпоинтами (auth, профиль, доски, участники, инвайты, шаблоны, health), единый
+  `ApiException` с кодом/сообщением, `SessionService` (DPAPI-файл, проверка сервера,
+  срок, очистка при 401), матрица прав C#. `dotnet build -warnaserror` — 0 предупреждений,
+  тесты — **18/18** (16 Core + 2 Desktop).
 
 ## Фаза 4. Realtime и состояние
 
