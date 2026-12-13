@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using TaskBoard.Core.Api;
+using TaskBoard.Core.Settings;
+using TaskBoard.Desktop.Navigation;
+using TaskBoard.Desktop.State;
 using TaskBoard.Desktop.ViewModels;
 
 namespace TaskBoard.Desktop.Services;
@@ -16,8 +20,12 @@ public sealed class ViewModelFactory(IServiceProvider services)
         => new(
             boardId,
             title,
-            services.GetRequiredService<Navigation.INavigationService>(),
-            this);
+            services.GetRequiredService<TaskBoardApiClient>(),
+            services.GetRequiredService<CurrentUserState>(),
+            services.GetRequiredService<INavigationService>(),
+            this,
+            services.GetRequiredService<IDialogService>(),
+            services.GetRequiredService<AppSettings>());
 
     public IncompatibleViewModel CreateIncompatible(string? apiVersion, string serverUrl)
         => new(apiVersion, serverUrl);

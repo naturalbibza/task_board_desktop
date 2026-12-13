@@ -12,6 +12,7 @@
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:BoardRoleToLabelConverter x:Key="BoardRoleLabel" />
 
             <DataTemplate DataType="{x:Type vm:WelcomeViewModel}">
