@@ -1,0 +1,40 @@
+# .NET
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+*.cache
+*.trx
+*.coverage
+*.coveragexml
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+
+# Секреты и локальные настройки
+DEV_NOTES.md
+appsettings.Local.json
+*.pfx
+*.snk
+*.cer
+*.p12
+secrets.*
+
+# Логи и пользовательские данные
+logs/
+*.log
+session.dat
+settings.json
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Публикация
+publish/
+*.zip
