@@ -1,13 +1,19 @@
-﻿using System.Windows;
+﻿using System.Net;
+using System.Net.Http;
+using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TaskBoard.Core;
+using TaskBoard.Core.Api;
+using TaskBoard.Core.Session;
 using TaskBoard.Core.Settings;
 using TaskBoard.Desktop.Logging;
 using TaskBoard.Desktop.Navigation;
+using TaskBoard.Desktop.Services;
+using TaskBoard.Desktop.State;
 using TaskBoard.Desktop.ViewModels;
 
 namespace TaskBoard.Desktop;
@@ -48,6 +54,29 @@ public partial class App : Application
             }
 
             builder.Services.AddSingleton(settings);
+            builder.Services.AddSingleton<CookieContainer>();
+            builder.Services.AddSingleton(sp =>
+            {
+                var cookies = sp.GetRequiredService<CookieContainer>();
+                var handler = new HttpClientHandler
+                {
+                    CookieContainer = cookies,
+                    UseCookies = true,
+                };
+                return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+            });
+            builder.Services.AddSingleton(sp => new TaskBoardApiClient(
+                sp.GetRequiredService<HttpClient>(),
+                new Uri(settings.ServerUrl),
+                sp.GetRequiredService<CookieContainer>()));
+            builder.Services.AddSingleton<ISessionStore>(_ => new DpapiSessionStore());
+            builder.Services.AddSingleton<SessionService>();
+            builder.Services.AddSingleton<CurrentUserState>();
+            builder.Services.AddSingleton<ViewModelFactory>();
+            builder.Services.AddSingleton<IDialogService, DialogService>();
+            builder.Services.AddTransient<LoginViewModel>();
+            builder.Services.AddTransient<RegisterViewModel>();
+            builder.Services.AddTransient<BoardsViewModel>();
             builder.Services.AddSingleton<INavigationService, NavigationService>();
             builder.Services.AddSingleton<WelcomeViewModel>();
             builder.Services.AddSingleton<ShellViewModel>();
@@ -70,6 +99,8 @@ public partial class App : Application
             var window = _host.Services.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
+
+            await InitializeAsync(_host.Services);
         }
         catch (Exception ex)
         {
@@ -80,6 +111,60 @@ public partial class App : Application
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Shutdown(1);
+        }
+    }
+
+    /// <summary>
+    /// После показа окна: проверяем версию API, затем восстанавливаем сессию
+    /// и ведём на список досок или на вход.
+    /// </summary>
+    private async Task InitializeAsync(IServiceProvider services)
+    {
+        var api = services.GetRequiredService<TaskBoardApiClient>();
+        var navigation = services.GetRequiredService<INavigationService>();
+        var currentUser = services.GetRequiredService<CurrentUserState>();
+        var factory = services.GetRequiredService<ViewModelFactory>();
+        var session = services.GetRequiredService<SessionService>();
+
+        try
+        {
+            var health = await api.GetHealthAsync();
+            currentUser.EmailVerificationRequired = health.EmailVerificationRequired;
+
+            if (!ApiVersionPolicy.IsCompatible(health.ApiVersion))
+            {
+                Logger?.LogWarning("Несовместимая версия API: {ApiVersion}", health.ApiVersion);
+                navigation.Navigate(factory.CreateIncompatible(health.ApiVersion, api.BaseUri.ToString()));
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogWarning(ex, "Не удалось проверить /api/health");
+            var login = factory.CreateLogin();
+            login.SetError("Не удалось подключиться к серверу. Проверьте интернет и адрес сервера.");
+            navigation.Navigate(login);
+            return;
+        }
+
+        try
+        {
+            var user = await session.RestoreAsync();
+            if (user is null)
+            {
+                navigation.Navigate(factory.CreateLogin());
+                return;
+            }
+
+            currentUser.SetUser(user);
+            navigation.Navigate(factory.CreateBoards());
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogWarning(ex, "Не удалось восстановить сессию");
+            var login = factory.CreateLogin();
+            login.SetError(UiErrorText.From(ex));
+            navigation.Navigate(login);
         }
     }
 

@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:TaskBoard.Desktop.ViewModels"
-             xmlns:views="clr-namespace:TaskBoard.Desktop.Views">
+             xmlns:views="clr-namespace:TaskBoard.Desktop.Views"
+             xmlns:conv="clr-namespace:TaskBoard.Desktop.Converters">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -10,8 +11,26 @@
                 <ResourceDictionary Source="Themes/Controls.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:BoardRoleToLabelConverter x:Key="BoardRoleLabel" />
+
             <DataTemplate DataType="{x:Type vm:WelcomeViewModel}">
                 <views:WelcomeView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LoginViewModel}">
+                <views:LoginView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RegisterViewModel}">
+                <views:RegisterView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:BoardsViewModel}">
+                <views:BoardsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:BoardViewModel}">
+                <views:BoardView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:IncompatibleViewModel}">
+                <views:IncompatibleView />
             </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

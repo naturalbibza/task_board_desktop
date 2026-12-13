@@ -15,7 +15,7 @@ public sealed class WelcomeViewModel
 
     public string Title => AppInfo.Name;
 
-    public string Subtitle => "Десктоп-клиент · каркас приложения";
+    public string Subtitle => "Подключение к серверу…";
 
     public string Version { get; }
 

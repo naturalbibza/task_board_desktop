@@ -51,7 +51,7 @@
                         Background="{DynamicResource SurfaceMuted}"
                         CornerRadius="10">
                     <TextBlock Foreground="{DynamicResource MutedForeground}"
-                               Text="Фаза 2: решение, DI, конфигурация и логирование готовы. Следующий шаг — вход и API-клиент."
+                               Text="Проверяем соединение с сервером и восстанавливаем сессию…"
                                TextWrapping="Wrap" />
                 </Border>
             </StackPanel>
