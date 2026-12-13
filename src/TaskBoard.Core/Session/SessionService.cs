@@ -91,6 +91,15 @@ public sealed class SessionService
         await PersistAsync(cancellationToken);
     }
 
+    public async Task ChangePasswordAsync(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Сервер перевыпускает cookie текущей сессии после смены пароля.
+        await _api.ChangePasswordAsync(request, cancellationToken);
+        await PersistAsync(cancellationToken);
+    }
+
     public async Task ClearAsync(CancellationToken cancellationToken = default)
     {
         _api.ClearSessionCookie();

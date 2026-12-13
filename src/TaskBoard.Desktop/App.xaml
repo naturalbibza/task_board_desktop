@@ -34,6 +34,9 @@
             <DataTemplate DataType="{x:Type vm:MembersDialogViewModel}">
                 <views:MembersDialogView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
+                <views:ProfileView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:IncompatibleViewModel}">
                 <views:IncompatibleView />
             </DataTemplate>

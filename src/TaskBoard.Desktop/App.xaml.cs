@@ -78,6 +78,7 @@ public partial class App : Application
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<RegisterViewModel>();
             builder.Services.AddTransient<BoardsViewModel>();
+            builder.Services.AddTransient<ProfileViewModel>();
             builder.Services.AddSingleton<INavigationService, NavigationService>();
             builder.Services.AddSingleton<WelcomeViewModel>();
             builder.Services.AddSingleton<ShellViewModel>();

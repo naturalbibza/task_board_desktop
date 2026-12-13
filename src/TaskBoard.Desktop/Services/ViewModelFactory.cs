@@ -28,6 +28,8 @@ public sealed class ViewModelFactory(IServiceProvider services)
             services.GetRequiredService<IClipboardService>(),
             services.GetRequiredService<AppSettings>());
 
+    public ProfileViewModel CreateProfile() => services.GetRequiredService<ProfileViewModel>();
+
     public IncompatibleViewModel CreateIncompatible(string? apiVersion, string serverUrl)
         => new(apiVersion, serverUrl);
 }

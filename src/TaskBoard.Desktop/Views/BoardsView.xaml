@@ -21,6 +21,11 @@
                                Text="{Binding UserEmail}" />
                 </StackPanel>
 
+                <Button Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Command="{Binding OpenProfileCommand}"
+                        Content="Профиль"
+                        Style="{StaticResource LinkButton}" />
                 <Button HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Command="{Binding LogoutCommand}"

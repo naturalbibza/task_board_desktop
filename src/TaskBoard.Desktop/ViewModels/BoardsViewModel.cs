@@ -187,6 +187,9 @@ public sealed partial class BoardsViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 
+    [RelayCommand]
+    private void OpenProfile() => _navigation.Navigate(_factory.CreateProfile());
+
     [RelayCommand(CanExecute = nameof(CanCreateBoard))]
     private async Task CreateBoardAsync()
     {
