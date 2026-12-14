@@ -23,7 +23,12 @@ public partial class BoardsView : UserControl
             return;
         }
 
-        if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.Escape && !string.IsNullOrWhiteSpace(viewModel.SearchText))
+        {
+            viewModel.SearchText = string.Empty;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control)
         {
             NewBoardBox.Focus();
             e.Handled = true;
@@ -47,6 +52,24 @@ public partial class BoardsView : UserControl
         {
             await viewModel.LoadAsync();
             NewBoardBox.Focus();
+        }
+    }
+
+    private void TemplateButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not BoardsViewModel viewModel)
+        {
+            return;
+        }
+
+        var dialog = new BoardTemplateDialog(viewModel.BoardTemplates)
+        {
+            Owner = Window.GetWindow(this),
+        };
+
+        if (dialog.ShowDialog() == true && dialog.SelectedTemplate is { } template)
+        {
+            viewModel.CreateFromTemplateCommand.Execute(template);
         }
     }
 

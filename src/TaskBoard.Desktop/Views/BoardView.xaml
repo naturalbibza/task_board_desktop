@@ -126,8 +126,8 @@
             <ScrollViewer Padding="16"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                    <ItemsControl ItemsSource="{Binding Columns}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                    <ItemsControl ItemsSource="{Binding Columns}" VerticalAlignment="Stretch">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
@@ -152,7 +152,7 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <Grid>
+                                        <Grid MouseLeftButtonDown="ColumnTitle_OnMouseLeftButtonDown">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
@@ -165,10 +165,12 @@
                                                        Foreground="{DynamicResource MutedForeground}"
                                                        Text="{Binding Title}"
                                                        TextTrimming="CharacterEllipsis"
+                                                       Cursor="SizeWE"
+                                                       ToolTip="Перетащите, чтобы переместить колонку"
                                                        Visibility="{Binding IsEditingTitle, Converter={StaticResource InverseBoolToVisibility}}" />
                                             <TextBox Grid.Column="0"
-                                                     Height="28"
-                                                     Padding="5,3"
+                                                     MinHeight="30"
+                                                     Padding="6,3"
                                                      Text="{Binding TitleDraft, UpdateSourceTrigger=PropertyChanged}"
                                                      KeyDown="ColumnTitleBox_OnKeyDown"
                                                      LostKeyboardFocus="ColumnTitleBox_OnLostKeyboardFocus"
@@ -197,37 +199,45 @@
                                         </Grid>
 
                                         <ScrollViewer Grid.Row="1"
-                                                      MaxHeight="560"
+                                                      Background="Transparent"
+                                                      Tag="cards"
                                                       VerticalScrollBarVisibility="Auto">
-                                            <ItemsControl ItemsSource="{Binding Cards}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Margin="0,0,0,8"
-                                                                Padding="10"
-                                                                AutomationProperties.Name="{Binding Title}"
-                                                                Background="{DynamicResource Surface}"
-                                                                BorderBrush="{DynamicResource Border}"
-                                                                BorderThickness="1"
-                                                                CornerRadius="8"
-                                                                Cursor="Hand"
-                                                                Focusable="True"
-                                                                Tag="{Binding}"
-                                                                KeyDown="Card_OnKeyDown"
-                                                                MouseLeftButtonDown="Card_OnMouseLeftButtonDown">
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding Title}"
-                                                                           TextWrapping="Wrap"
-                                                                           Foreground="{DynamicResource Foreground}" />
-                                                                <TextBlock Margin="0,4,0,0"
-                                                                           FontSize="11"
-                                                                           Foreground="{DynamicResource MutedForeground}"
-                                                                           Text="{Binding EditorName, StringFormat='редактирует: {0}'}"
-                                                                           Visibility="{Binding HasEditor, Converter={StaticResource BoolToVisibility}}" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                            <StackPanel>
+                                                <ItemsControl ItemsSource="{Binding Cards}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Margin="0,0,0,8"
+                                                                    Padding="10"
+                                                                    AutomationProperties.Name="{Binding Title}"
+                                                                    Background="{DynamicResource Surface}"
+                                                                    BorderBrush="{DynamicResource Border}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="8"
+                                                                    Cursor="Hand"
+                                                                    Focusable="True"
+                                                                    Tag="{Binding}"
+                                                                    KeyDown="Card_OnKeyDown"
+                                                                    MouseLeftButtonDown="Card_OnMouseLeftButtonDown">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Title}"
+                                                                               TextWrapping="Wrap"
+                                                                               Foreground="{DynamicResource Foreground}" />
+                                                                    <TextBlock Margin="0,4,0,0"
+                                                                               FontSize="11"
+                                                                               Foreground="{DynamicResource MutedForeground}"
+                                                                               Text="{Binding EditorName, StringFormat='редактирует: {0}'}"
+                                                                               Visibility="{Binding HasEditor, Converter={StaticResource BoolToVisibility}}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <!-- Место под одну карточку на время перетаскивания. -->
+                                                <Border Height="44"
+                                                        Background="Transparent"
+                                                        Visibility="{Binding DataContext.IsCardDragging, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
                                         </ScrollViewer>
 
                                         <Grid Grid.Row="2"
@@ -237,16 +247,13 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBox Height="30"
-                                                     Text="{Binding NewCardTitle, UpdateSourceTrigger=PropertyChanged}"
+                                            <TextBox Text="{Binding NewCardTitle, UpdateSourceTrigger=PropertyChanged}"
                                                      AutomationProperties.Name="Новая карточка" />
                                             <Button Grid.Column="1"
-                                                    Width="30"
-                                                    Height="30"
                                                     Margin="6,0,0,0"
                                                     Command="{Binding AddCardCommand}"
                                                     Content="+"
-                                                    FontSize="16"
+                                                    Style="{StaticResource SquareButton}"
                                                     ToolTip="Добавить карточку"
                                                     AutomationProperties.Name="Добавить карточку" />
                                         </Grid>
@@ -266,8 +273,7 @@
                             <TextBlock Margin="2,0,0,8"
                                        Style="{StaticResource MutedText}"
                                        Text="Новая колонка" />
-                            <TextBox Height="32"
-                                     Text="{Binding NewColumnTitle, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Text="{Binding NewColumnTitle, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="Название новой колонки" />
                             <Button Margin="0,8,0,0"
                                     Command="{Binding AddColumnCommand}"
@@ -380,8 +386,7 @@
 
                         <TextBlock Margin="0,14,0,0" Style="{StaticResource FieldLabel}" Text="Колонка" />
                         <ComboBox ItemsSource="{Binding Columns}"
-                                  SelectedValue="{Binding SelectedColumnId}"
-                                  SelectedValuePath="Id"
+                                  SelectedItem="{Binding SelectedColumn}"
                                   IsEnabled="{Binding CanEditContent}"
                                   AutomationProperties.Name="Колонка карточки">
                             <ComboBox.ItemTemplate>

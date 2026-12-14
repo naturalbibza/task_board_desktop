@@ -102,9 +102,6 @@ public sealed partial class BoardsViewModel : ObservableObject
     private string newBoardTitle = string.Empty;
 
     [ObservableProperty]
-    private BoardTemplateDto? selectedTemplate;
-
-    [ObservableProperty]
     private int selectedTabIndex;
 
     [ObservableProperty]
@@ -123,18 +120,12 @@ public sealed partial class BoardsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateBoardCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CreateFromTemplateCommand))]
     private bool isCreating;
 
     partial void OnNewBoardTitleChanged(string value)
     {
         OnPropertyChanged(nameof(CanCreateBoard));
         CreateBoardCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnSelectedTemplateChanged(BoardTemplateDto? value)
-    {
-        CreateFromTemplateCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnSelectedTabIndexChanged(int value) => RefreshVisible();
@@ -225,11 +216,10 @@ public sealed partial class BoardsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanCreateFromTemplate))]
-    private async Task CreateFromTemplateAsync()
+    [RelayCommand]
+    private async Task CreateFromTemplateAsync(BoardTemplateDto? template)
     {
-        var template = SelectedTemplate;
-        if (template is null)
+        if (template is null || IsCreating)
         {
             return;
         }
@@ -251,8 +241,6 @@ public sealed partial class BoardsViewModel : ObservableObject
             IsCreating = false;
         }
     }
-
-    public bool CanCreateFromTemplate => !IsCreating && SelectedTemplate is not null;
 
     public void OpenBoard(BoardDto board)
     {

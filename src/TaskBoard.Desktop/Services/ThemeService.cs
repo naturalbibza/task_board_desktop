@@ -20,6 +20,8 @@ public sealed partial class ThemeService : ObservableObject, IDisposable
     private bool _initialized;
     private bool? _appliedDark;
 
+    public event EventHandler? EffectiveThemeChanged;
+
     public ThemeService(UiPreferencesStore store)
     {
         _store = store;
@@ -35,6 +37,8 @@ public sealed partial class ThemeService : ObservableObject, IDisposable
     public IReadOnlyList<ThemeOption> Options { get; }
 
     public bool IsSystemInDarkMode => ReadSystemDarkMode();
+
+    public bool IsDarkEffective => _appliedDark ?? false;
 
     [ObservableProperty]
     private string currentMode;
@@ -120,6 +124,7 @@ public sealed partial class ThemeService : ObservableObject, IDisposable
         }
 
         _appliedDark = dark;
+        EffectiveThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)

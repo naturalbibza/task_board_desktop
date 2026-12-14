@@ -122,6 +122,9 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private bool isLoading;
 
     [ObservableProperty]
+    private bool isCardDragging;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? error;
 
@@ -155,7 +158,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
     private string editDescription = string.Empty;
 
     [ObservableProperty]
-    private string? selectedColumnId;
+    private ColumnViewModel? selectedColumn;
 
     partial void OnRoleChanged(BoardRole value) => NotifyPermissions();
 
@@ -268,7 +271,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         _selectedCard = card;
         EditTitle = card.Title;
         EditDescription = card.Description ?? string.Empty;
-        SelectedColumnId = card.ColumnId;
+        SelectedColumn = Columns.FirstOrDefault(c => c.Id == card.ColumnId);
         IsCardDialogOpen = true;
 
         if (CanEditContent)
@@ -312,7 +315,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         }
 
         var cardId = _selectedCard.Id;
-        var targetColumn = SelectedColumnId;
+        var targetColumn = SelectedColumn?.Id ?? _selectedCard.ColumnId;
         var description = string.IsNullOrWhiteSpace(EditDescription) ? null : EditDescription;
 
         try
@@ -464,11 +467,6 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
 
     public async Task MoveColumnAsync(ColumnViewModel column, int delta)
     {
-        if (!RequireEdit())
-        {
-            return;
-        }
-
         var list = Columns.OrderBy(c => c.Position).ToList();
         var index = list.FindIndex(c => c.Id == column.Id);
         if (index < 0)
@@ -482,8 +480,31 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
+        await MoveColumnToAsync(column, targetIndex);
+    }
+
+    /// <summary>Перемещение колонки на позицию <paramref name="targetIndex"/> (без самой колонки).</summary>
+    public async Task MoveColumnToAsync(ColumnViewModel column, int targetIndex)
+    {
+        if (!RequireEdit())
+        {
+            return;
+        }
+
+        var list = Columns.OrderBy(c => c.Position).ToList();
+        var currentIndex = list.FindIndex(c => c.Id == column.Id);
+        if (currentIndex < 0)
+        {
+            return;
+        }
+
         var without = list.Where(c => c.Id != column.Id).ToList();
         var insertIndex = Math.Clamp(targetIndex, 0, without.Count);
+        if (insertIndex == currentIndex)
+        {
+            return;
+        }
+
         var beforeId = insertIndex < without.Count ? without[insertIndex].Id : null;
         var afterId = insertIndex > 0 ? without[insertIndex - 1].Id : null;
 
@@ -865,6 +886,7 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
         }
 
         var selectedId = _selectedCard?.Id;
+        var selectedColumnId = SelectedColumn?.Id ?? _selectedCard?.ColumnId;
         var editing = _state.EditingByCard;
         var members = _state.Snapshot.Members;
         var currentUserId = _currentUser.User?.Id;
@@ -893,6 +915,13 @@ public sealed partial class BoardViewModel : ObservableObject, IAsyncDisposable
             }
 
             Columns.Add(column);
+        }
+
+        if (IsCardDialogOpen)
+        {
+            SelectedColumn = selectedColumnId is null
+                ? null
+                : Columns.FirstOrDefault(c => c.Id == selectedColumnId);
         }
 
         if (selectedId is not null)

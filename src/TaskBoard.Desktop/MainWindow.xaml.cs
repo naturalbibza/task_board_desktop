@@ -9,17 +9,28 @@ namespace TaskBoard.Desktop;
 public partial class MainWindow : Window
 {
     private readonly UiPreferencesStore _preferences;
+    private readonly ThemeService _theme;
 
-    public MainWindow(ShellViewModel viewModel, UiPreferencesStore preferences)
+    public MainWindow(ShellViewModel viewModel, UiPreferencesStore preferences, ThemeService theme)
     {
         InitializeComponent();
         DataContext = viewModel;
         _preferences = preferences;
+        _theme = theme;
 
         WindowPlacement.Apply(this, preferences.Current);
+        SourceInitialized += (_, _) => DwmTitleBar.Apply(this);
+        ContentRendered += (_, _) => DwmTitleBar.Apply(this);
+        Activated += (_, _) => DwmTitleBar.Apply(this);
+        StateChanged += (_, _) => Dispatcher.BeginInvoke(() => DwmTitleBar.Apply(this));
+        _theme.EffectiveThemeChanged += OnThemeChanged;
         Closing += OnClosing;
+        Closed += (_, _) => _theme.EffectiveThemeChanged -= OnThemeChanged;
         PreviewKeyDown += OnPreviewKeyDown;
     }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+        => Dispatcher.BeginInvoke(() => DwmTitleBar.Apply(this));
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {

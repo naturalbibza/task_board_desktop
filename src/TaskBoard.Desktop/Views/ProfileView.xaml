@@ -23,7 +23,10 @@
             </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="PageScroll"
+                      Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      PreviewMouseWheel="PageScroll_OnPreviewMouseWheel">
             <StackPanel MaxWidth="760" Margin="24,22,24,32" HorizontalAlignment="Center">
                 <TextBlock Style="{StaticResource PageTitle}" Text="Профиль" />
                 <TextBlock Margin="0,5,0,0"
@@ -179,6 +182,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <TextBlock Margin="0,10,0,0"
+                                   Style="{StaticResource MutedText}"
+                                   Text="Масштаб интерфейса задаётся в Windows: Параметры → Дисплей → Масштаб (100–200%). Размер окна на масштаб не влияет."
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 

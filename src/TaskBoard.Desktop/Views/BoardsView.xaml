@@ -40,7 +40,7 @@
         </Border>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="1100" Margin="24,22,24,32" HorizontalAlignment="Center">
+            <StackPanel MaxWidth="1240" Margin="24,22,24,32" HorizontalAlignment="Center">
                 <TextBlock Style="{StaticResource PageTitle}" Text="Мои доски" />
                 <TextBlock Margin="0,5,0,0"
                            Style="{StaticResource MutedText}"
@@ -73,49 +73,28 @@
                                TextWrapping="Wrap" />
                 </Border>
 
-                <TextBlock Margin="0,20,0,0" Style="{StaticResource FieldLabel}" Text="Новая доска" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <WrapPanel Margin="0,20,0,0" Orientation="Horizontal">
+                    <TextBlock Margin="0,0,10,0"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource FieldLabel}"
+                               Text="Новая доска" />
                     <TextBox x:Name="NewBoardBox"
+                             Width="320"
                              Text="{Binding NewBoardTitle, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Название новой доски" />
-                    <Button Grid.Column="1"
-                            Margin="8,0,0,0"
+                    <Button Margin="8,0,0,0"
                             Command="{Binding CreateBoardCommand}"
                             Content="Создать доску" />
-                </Grid>
 
-                <Grid Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="240" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center"
-                               Style="{StaticResource MutedText}"
-                               Text="Из шаблона:" />
-                    <ComboBox Grid.Column="1"
-                              Margin="10,0,0,0"
-                              ItemsSource="{Binding BoardTemplates}"
-                              SelectedItem="{Binding SelectedTemplate}"
-                              AutomationProperties.Name="Шаблон доски">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Title}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <Button Grid.Column="2"
-                            Margin="8,0,0,0"
-                            Command="{Binding CreateFromTemplateCommand}"
-                            Content="Создать из шаблона"
-                            Style="{StaticResource LinkButton}" />
-                </Grid>
+                    <Button x:Name="TemplateButton"
+                            Margin="24,0,0,0"
+                            Click="TemplateButton_OnClick"
+                            Content="Из шаблона"
+                            Style="{StaticResource SecondaryButton}"
+                            ToolTip="Создать доску из шаблона" />
+                </WrapPanel>
 
-                <Grid Margin="0,24,0,0">
+                <Grid Margin="0,22,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -124,7 +103,9 @@
 
                     <ListBox Background="Transparent"
                              BorderThickness="0"
-                             SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+                             Foreground="{DynamicResource Foreground}"
+                             SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+                             AutomationProperties.Name="Раздел досок">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
@@ -135,6 +116,7 @@
                                 <Setter Property="Padding" Value="12,6" />
                                 <Setter Property="Margin" Value="0,0,6,0" />
                                 <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Foreground" Value="{DynamicResource Foreground}" />
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -199,12 +181,12 @@
                 <ItemsControl Margin="0,18,0,0" ItemsSource="{Binding VisibleBoards}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <UniformGrid Columns="3" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Width="282"
+                            <Border MinHeight="104"
                                     Margin="0,0,12,12"
                                     Padding="16"
                                     AutomationProperties.Name="{Binding Title}"

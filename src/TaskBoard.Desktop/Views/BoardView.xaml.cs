@@ -18,6 +18,13 @@ public partial class BoardView : UserControl
     private Rectangle? _dropIndicator;
     private ColumnViewModel? _dropColumn;
     private int _dropIndex = -1;
+    private ColumnViewModel? _dragColumn;
+    private FrameworkElement? _dragColumnElement;
+    private Point _columnDragStart;
+    private bool _isColumnDragging;
+    private Border? _columnGhost;
+    private Rectangle? _columnIndicator;
+    private int _columnInsertIndex = -1;
     private BoardViewModel? _viewModel;
     private FrameworkElement? _lastCardElement;
 
@@ -43,6 +50,9 @@ public partial class BoardView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        CleanupColumnDrag();
+        CleanupDrag();
+
         if (_viewModel is null)
         {
             return;
@@ -174,6 +184,25 @@ public partial class BoardView : UserControl
         }
     }
 
+    private void ColumnTitle_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+        if (FindAncestor<TextBox>(source) is not null ||
+            FindAncestor<Menu>(source) is not null ||
+            sender is not FrameworkElement { DataContext: ColumnViewModel column } element ||
+            DataContext is not BoardViewModel viewModel ||
+            !viewModel.CanEditContent)
+        {
+            return;
+        }
+
+        _dragColumn = column;
+        _dragColumnElement = element;
+        _columnDragStart = e.GetPosition(this);
+        _isColumnDragging = false;
+        e.Handled = true;
+    }
+
     private void Card_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement source ||
@@ -261,6 +290,13 @@ public partial class BoardView : UserControl
             return;
         }
 
+        if (e.Key == Key.Escape && _dragColumn is not null)
+        {
+            CleanupColumnDrag();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.F5)
         {
             viewModel.RetryCommand.Execute(null);
@@ -335,6 +371,12 @@ public partial class BoardView : UserControl
 
     private void OnPreviewMouseMove(object sender, MouseEventArgs e)
     {
+        if (_dragColumn is not null)
+        {
+            OnColumnDragMove(e);
+            return;
+        }
+
         if (_dragCard is null)
         {
             return;
@@ -356,6 +398,11 @@ public partial class BoardView : UserControl
             }
 
             _isDragging = true;
+            if (DataContext is BoardViewModel viewModel)
+            {
+                viewModel.IsCardDragging = true;
+            }
+
             if (_dragSource is not null)
             {
                 _dragSource.Opacity = 0.35;
@@ -371,6 +418,12 @@ public partial class BoardView : UserControl
 
     private void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (_dragColumn is not null)
+        {
+            FinishColumnDrag();
+            return;
+        }
+
         if (_dragCard is null)
         {
             return;
@@ -406,6 +459,195 @@ public partial class BoardView : UserControl
         var beforeId = insertIndex < cards.Count ? cards[insertIndex].Id : null;
         var afterId = insertIndex > 0 ? cards[insertIndex - 1].Id : null;
         viewModel.MoveCard(card.Id, target.Id, beforeId, afterId);
+    }
+
+    private void OnColumnDragMove(MouseEventArgs e)
+    {
+        if (_dragColumn is null)
+        {
+            return;
+        }
+
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            CleanupColumnDrag();
+            return;
+        }
+
+        var position = e.GetPosition(this);
+        if (!_isColumnDragging)
+        {
+            if (Math.Abs(position.X - _columnDragStart.X) < 8 &&
+                Math.Abs(position.Y - _columnDragStart.Y) < 8)
+            {
+                return;
+            }
+
+            _isColumnDragging = true;
+            if (_dragColumnElement is not null)
+            {
+                _dragColumnElement.Opacity = 0.4;
+            }
+
+            CreateColumnGhost();
+            Mouse.Capture(this);
+        }
+
+        MoveColumnGhost(position);
+        UpdateColumnDropTarget(position);
+    }
+
+    private void FinishColumnDrag()
+    {
+        var column = _dragColumn;
+        var dropped = _isColumnDragging;
+        var insertIndex = _columnInsertIndex;
+
+        CleanupColumnDrag();
+
+        if (!dropped || insertIndex < 0 || column is null ||
+            DataContext is not BoardViewModel viewModel)
+        {
+            return;
+        }
+
+        _ = viewModel.MoveColumnToAsync(column, insertIndex);
+    }
+
+    private void CreateColumnGhost()
+    {
+        if (_dragColumn is null)
+        {
+            return;
+        }
+
+        _columnGhost = new Border
+        {
+            Width = 220,
+            Padding = new Thickness(12, 8, 12, 8),
+            Background = ThemeBrush("Surface", Colors.White),
+            BorderBrush = ThemeBrush("Primary", Color.FromRgb(0x25, 0x63, 0xEB)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Opacity = 0.95,
+            IsHitTestVisible = false,
+            Child = new TextBlock
+            {
+                Text = _dragColumn.Title,
+                FontWeight = FontWeights.SemiBold,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = ThemeBrush("Foreground", Color.FromRgb(0x11, 0x18, 0x27)),
+            },
+        };
+
+        DragLayer.Children.Add(_columnGhost);
+    }
+
+    private void MoveColumnGhost(Point position)
+    {
+        if (_columnGhost is null)
+        {
+            return;
+        }
+
+        Canvas.SetLeft(_columnGhost, position.X - 110);
+        Canvas.SetTop(_columnGhost, position.Y - 16);
+    }
+
+    private void UpdateColumnDropTarget(Point position)
+    {
+        if (_dragColumn is null)
+        {
+            return;
+        }
+
+        var columns = FindVisualChildren<FrameworkElement>(this)
+            .Where(e => e.Tag is ColumnViewModel column && column.Id != _dragColumn.Id)
+            .Select(e => new
+            {
+                Bounds = e.TransformToAncestor(this)
+                    .TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight)),
+            })
+            .Where(x => x.Bounds.Width > 0)
+            .OrderBy(x => x.Bounds.X)
+            .ToList();
+
+        var insertIndex = columns.Count;
+        for (var i = 0; i < columns.Count; i += 1)
+        {
+            var bounds = columns[i].Bounds;
+            if (position.X < bounds.X + bounds.Width / 2)
+            {
+                insertIndex = i;
+                break;
+            }
+        }
+
+        _columnInsertIndex = insertIndex;
+
+        double x;
+        if (columns.Count == 0)
+        {
+            x = position.X;
+        }
+        else if (insertIndex < columns.Count)
+        {
+            x = columns[insertIndex].Bounds.X - 8;
+        }
+        else
+        {
+            x = columns[^1].Bounds.Right + 4;
+        }
+
+        var top = columns.Count > 0 ? columns.Min(c => c.Bounds.Top) : position.Y;
+        var height = columns.Count > 0
+            ? Math.Max(120, columns.Max(c => c.Bounds.Bottom) - top)
+            : 320;
+
+        if (_columnIndicator is null)
+        {
+            _columnIndicator = new Rectangle
+            {
+                Width = 3,
+                Fill = ThemeBrush("Primary", Color.FromRgb(0x25, 0x63, 0xEB)),
+                RadiusX = 1.5,
+                RadiusY = 1.5,
+                IsHitTestVisible = false,
+            };
+            DragLayer.Children.Add(_columnIndicator);
+        }
+
+        _columnIndicator.Height = height;
+        Canvas.SetLeft(_columnIndicator, x);
+        Canvas.SetTop(_columnIndicator, top);
+        _columnIndicator.Visibility = Visibility.Visible;
+    }
+
+    private void CleanupColumnDrag()
+    {
+        if (_dragColumnElement is not null)
+        {
+            _dragColumnElement.Opacity = 1;
+        }
+
+        _dragColumn = null;
+        _dragColumnElement = null;
+        _isColumnDragging = false;
+        _columnInsertIndex = -1;
+
+        if (_columnGhost is not null)
+        {
+            DragLayer.Children.Remove(_columnGhost);
+            _columnGhost = null;
+        }
+
+        if (_columnIndicator is not null)
+        {
+            DragLayer.Children.Remove(_columnIndicator);
+            _columnIndicator = null;
+        }
+
+        Mouse.Capture(null);
     }
 
     private void CreateGhost()
@@ -455,6 +697,12 @@ public partial class BoardView : UserControl
     private void UpdateDropTarget(Point position)
     {
         var hit = InputHitTest(position) as DependencyObject;
+        if (hit is null || !HasAncestorTag(hit, "cards"))
+        {
+            HideDropIndicator();
+            return;
+        }
+
         var columnElement = FindAncestorWithTag<ColumnViewModel>(hit);
         if (columnElement is null)
         {
@@ -551,6 +799,11 @@ public partial class BoardView : UserControl
             _dragSource.Opacity = 1;
         }
 
+        if (DataContext is BoardViewModel viewModel)
+        {
+            viewModel.IsCardDragging = false;
+        }
+
         _dragCard = null;
         _dragSource = null;
         _isDragging = false;
@@ -574,6 +827,40 @@ public partial class BoardView : UserControl
 
     private static Brush ThemeBrush(string key, Color fallback)
         => Application.Current?.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
+
+    private static T? FindAncestor<T>(DependencyObject? node) where T : DependencyObject
+    {
+        while (node is not null)
+        {
+            if (node is T result)
+            {
+                return result;
+            }
+
+            node = node is Visual
+                ? VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return null;
+    }
+
+    private static bool HasAncestorTag(DependencyObject? node, string tag)
+    {
+        while (node is not null)
+        {
+            if (node is FrameworkElement { Tag: string value } && value == tag)
+            {
+                return true;
+            }
+
+            node = node is Visual
+                ? VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
 
     private static FrameworkElement? FindAncestorWithTag<T>(DependencyObject? node) where T : class
     {
